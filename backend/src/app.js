@@ -1,9 +1,15 @@
 const express = require("express");
 const cors = require("cors");
-const apiRoutes = require("./routes/post.routes");
 const app = express();
+const cookieParser = require("cookie-parser");
+
+const apiRoutes = require("./routes/post.routes");
 
 app.use(cors());
-app.use("/api",apiRoutes)
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+
+app.use("/api",apiRoutes);
 
 module.exports=app;

@@ -16,4 +16,15 @@ const registerValidationsSchema = z.object({
     phoneNum: z.string().regex(/^[0-9]{10}$/, "Phone number must contain exactly 10 digits")
 });
 
-module.exports = { registerValidationsSchema };
+
+const loginValidationsSchema = z.object({
+
+    email: z.string().trim().email("Invalid email address"),
+
+    password: z.string().min(8, "Password must contain at least 8 characters")
+        .regex(
+            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/,
+            "Password must contain uppercase, lowercase, number and special character"
+        ),
+});
+module.exports = { registerValidationsSchema, loginValidationsSchema };

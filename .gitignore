@@ -6,30 +6,27 @@ node_modules/
 **/node_modules/
 
 # ==================================
-# Environment Variables (IMPORTANT)
+# Environment Variables & Secrets
 # ==================================
 .env
 .env.*
 !.env.example
-
-# ==================================
-# Next.js Frontend
-# ==================================
-.next/
-out/
-next-env.d.ts
-.vercel/
+!.env.sample
 
 # ==================================
 # Build Files
 # ==================================
 dist/
 build/
-coverage/
+.next/
+out/
+.next/
+.vercel/
 
 # ==================================
 # Logs
 # ==================================
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -41,26 +38,30 @@ pnpm-debug.log*
 .cache/
 .parcel-cache/
 .turbo/
+.eslintcache/
+*.tsbuildinfo
 
 # ==================================
-# Testing
+# Testing & Coverage
 # ==================================
+coverage/
 .nyc_output/
 
 # ==================================
-# OS Generated Files
-# ==================================
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# ==================================
-# IDE / Editor
+# IDE & Editors
 # ==================================
 .vscode/
 .idea/
 *.swp
 *.swo
+*.swn
+
+# ==================================
+# Operating System
+# ==================================
+.DS_Store
+Thumbs.db
+desktop.ini
 
 # ==================================
 # Temporary Files
@@ -68,3 +69,37 @@ desktop.ini
 tmp/
 temp/
 *.tmp
+*.bak
+
+# ==================================
+# React / Next.js
+# ==================================
+.vercel/
+.next/
+
+# ==================================
+# Database & Local Files
+# ==================================
+*.sqlite
+*.sqlite3
+*.db
+
+# ==================================
+# Security & Certificates
+# ==================================
+*.pem
+*.key
+*.crt
+*.p12
+
+# ==================================
+# Package Manager
+# ==================================
+.npm/
+.pnpm-store/
+
+# ==================================
+# Miscellaneous
+# ==================================
+*.orig
+*.rej
