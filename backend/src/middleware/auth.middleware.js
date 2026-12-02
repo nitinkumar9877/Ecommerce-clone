@@ -7,7 +7,7 @@ const validateRegisterMiddleware = (registerValidationsSchema) => {
         const { username, name, email, password, phoneNum } = req.body;
         if (!username, !name, !email, !password, !phoneNum) {
             return res.status(400).json({
-                success: true,
+                success: false,
                 message: "username, name, email, password, phone-Number are required"
             })
         }
@@ -55,6 +55,7 @@ const validateLoginMiddleware = (loginValidationsSchema) => {
 
 const validateAccessToken = async (req, res, next) => {
     try {
+        console.log("=============================middelware start============================");
         // 1. Get access token from cookies
         const accessToken = req.cookies?.AccessToken;
 
@@ -69,7 +70,7 @@ const validateAccessToken = async (req, res, next) => {
         const decoded = jwt.verify(accessToken, configData.JWT_ACCESS_SECRET);
 
         // 3. Extract user ID
-        const userId = decoded.userId;
+        const userId = decoded.userid;
 
         if (!userId) {
             return res.status(401).json({
@@ -91,7 +92,7 @@ const validateAccessToken = async (req, res, next) => {
 
         // 5. Attach authenticated user
         req.user = user;
-
+        console.log("=============================middelware end============================");
         // 6. Continue request
         next();
 

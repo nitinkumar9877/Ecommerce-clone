@@ -75,7 +75,7 @@ const registerSallerAccount = async (req, res) => {
             email: email,
             password: hashPasswod,
             phoneNum: phoneNum,
-            role: "customer",
+            role: "seller",
             isActive: true,
             isApproved: false
         })
@@ -117,6 +117,61 @@ const registerSallerAccount = async (req, res) => {
         })
     }
 }
+
+const registerAdminAccount = async (req, res) => {
+    let userDatainDb = false;
+    try {
+        const { username, name, email, password, phoneNum } = req.data;
+        const salt = await bcrypt.genSalt(12);
+        const hashPasswod = await bcrypt.hash(password, salt);
+        const user = await userModel.create({
+            name: name,
+            username: username,
+            email: email,
+            password: hashPasswod,
+            phoneNum: phoneNum,
+            role: "admin",
+            isActive: true,
+            isApproved: true
+        })
+        userDatainDb = true;
+        const token = await generateToken({ userid: user._id, role: user.role })
+        if (!token) {
+            await userModel.findByIdAndDelete(user._id);
+            return res.status(500).json({
+                success: false,
+                message: "Fail to generate Tokens"
+            });
+        };
+
+        const { accessToken, refreshToken } = token;
+        await setAccesstoken(res, accessToken);
+        await setRefreshToken(res, refreshToken);
+        const sessionId = new mongoose.Types.ObjectId().toString();
+        const tokenDoc = await TokenModel.create({
+            _id: sessionId,
+            userId: user._id,
+            refreshToken: refreshToken,
+            userAgent: req.headers["user-agent"] || null,
+            ipAddress: req.ip || null,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // Set expiration date to 7 days from now
+        });
+        return res.status(200).json({
+            success: true,
+            message: "Account register Successfully!!!",
+            data: tokenDoc._id
+        })
+    } catch (error) {
+        printCatchError(error);
+        if (userDatainDb) {
+            await userModel.findByIdAndDelete(user._id);
+        }
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        })
+    }
+};
 
 const loginAccount = async (req, res) => {
     try {
@@ -196,7 +251,7 @@ const logoutAccount = async (req, res) => {
         const ipAddress = req.ip || null;
         console.log("user id : ", userId);
         console.log("userAgent ", userAgent);
-        console.log("ipAddress : ",ipAddress);
+        console.log("ipAddress : ", ipAddress);
         const deletedSession = await TokenModel.findOneAndDelete({ userId, ipAddress, userAgent });
 
         if (!deletedSession) {
@@ -300,9 +355,98 @@ const genNewAccessToken = async (req, res) => {
     }
 };
 
-const forgetPassword = async (req, res) => {
-    const user = req.user;
+const forgetPassword = async (req, res) => {           // not complete these controller function 
+    // Implementation for forget password logic
+    const { userId, password } = req.body;
 
+    if (!password || password.length < 8) {
+        return res.status(400).json({
+            success: false,
+            message: "Password is missing or password must be atleast 8 character long"
+        })
+    };
+    const salt = await bcrypt.genSalt(12);
+    const hashPassword = await bcrypt.hash(password, salt);
+    try {
+        const updatedUserPassword = await userModel.findByIdAndUpdate(user._id, { password: hashPassword }, { new: true });
+        if (!updatedUserPassword) {
+            return res.status(500).json({
+                success: false,
+                message: "Fail to update password"
+            })
+        };
+        return res.status(200).json({
+            success: true,
+            message: "Password updated successfully"
+        });
+    } catch (error) {
+        printCatchError(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            result: error.message
+        })
+    }
 }
 
-module.exports = { registerUserAccount, registerSallerAccount, loginAccount, logoutAccount, genNewAccessToken }
+const resetPassword = async (req, res) => {
+    const verifiedMiddleware = req.user;
+    const { oldPassword, newPassword } = req.body;
+    if (!oldPassword || !newPassword) {
+        return res.status(400).json({
+            success: false,
+            message: "Old password and new password are required"
+        })
+    };
+    const user = await userModel.findById(verifiedMiddleware._id);
+    console.log("user : ", user);
+    const isPasswordValid = await bcrypt.compare(oldPassword, user.password);
+    if (!isPasswordValid) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid old password"
+        });
+    }
+    const salt = await bcrypt.genSalt(12);
+    const hashNewPassword = await bcrypt.hash(newPassword, salt);
+    try {
+        const updatedUserPassword = await userModel.findByIdAndUpdate(user._id, { password: hashNewPassword }, { new: true });
+        if (!updatedUserPassword) {
+            return res.status(500).json({
+                success: false,
+                message: "Fail to update password"
+            })
+        };
+        return res.status(200).json({
+            success: true,
+            message: "Password updated successfully"
+        });
+    } catch (error) {
+        printCatchError(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            result: error.message
+        })
+    }
+}
+
+const getMe = async (req, res) => {
+    try {
+        const user = req.user;
+        return res.status(200).json({
+            success: true,
+            message: "User data retrieved successfully",
+            data: user
+        });
+    } catch (error) {
+        printCatchError(error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            result: error.message
+        });
+    }
+};
+
+module.exports = { registerUserAccount, registerSallerAccount, registerAdminAccount, loginAccount, logoutAccount, genNewAccessToken, forgetPassword, resetPassword, getMe };
