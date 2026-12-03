@@ -1,8 +1,8 @@
-import mongoose from "mongoose";
+const mongoose = require("mongoose")
 
 const productSchema = new mongoose.Schema(
     {
-        name: {
+        productName: {
             type: String,
             required: [true, "Product name is required"],
             trim: true,
@@ -48,7 +48,13 @@ const productSchema = new mongoose.Schema(
 
         images: {
             type: [String],
-            default: []
+            required: true,
+            validate: {
+                validator: function (images) {
+                    return images.length >= 1 && images.length <= 5;
+                },
+                message: "Product must have between 1 and 5 images"
+            }
         },
 
         isActive: {
@@ -62,5 +68,4 @@ const productSchema = new mongoose.Schema(
 );
 
 const ProductModel = mongoose.model("Product", productSchema);
-
-export default ProductModel;
+module.exports = ProductModel

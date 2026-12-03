@@ -13,3 +13,4 @@ http://localhost:2222/api/admin/sellers/:id/approval
 http://localhost:2222/api/admin/get-sellers
 http://localhost:2222/api/admin/get-sellers  <!-- Get -->
 http://localhost:2222/api/admin/category/:id/approval
+http://localhost:2222/api/seller/upload-product

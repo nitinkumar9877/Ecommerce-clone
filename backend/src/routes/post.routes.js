@@ -5,6 +5,8 @@ const { sellerApprovedFromAdmin, getAllsellers, getAllUsers, generateNewCategory
 const { registerValidationsSchema, loginValidationsSchema } = require("../validations/user.validation.js");
 const { validateRegisterMiddleware, validateLoginMiddleware, validateAccessToken } = require("../middleware/auth.middleware.js");
 const { checkRole } = require("../middleware/role.middleware.js");
+const { createProduct } = require("../controllers/seller.controller.js");
+
 const apiRoutes = Router();
 
 apiRoutes.post("/auth/register", validateRegisterMiddleware(registerValidationsSchema), registerUserAccount);
@@ -24,5 +26,8 @@ apiRoutes.post("/admin/category/:id/approval", validateAccessToken, checkRole, i
 apiRoutes.get("/admin/get-sellers", validateAccessToken, checkRole, getAllsellers);
 apiRoutes.get("/admin/get-users", validateAccessToken, checkRole, getAllUsers);
 apiRoutes.post("/admin/generate-category", validateAccessToken, checkRole, generateNewCategory);
+
+
+apiRoutes.post("/seller/upload-product", validateAccessToken, checkRole, createProduct);
 
 module.exports = apiRoutes;
