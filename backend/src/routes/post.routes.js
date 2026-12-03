@@ -5,7 +5,9 @@ const { sellerApprovedFromAdmin, getAllsellers, getAllUsers, generateNewCategory
 const { registerValidationsSchema, loginValidationsSchema } = require("../validations/user.validation.js");
 const { validateRegisterMiddleware, validateLoginMiddleware, validateAccessToken } = require("../middleware/auth.middleware.js");
 const { checkRole } = require("../middleware/role.middleware.js");
-const { createProduct } = require("../controllers/seller.controller.js");
+const { createProduct, updateProductDetails } = require("../controllers/seller.controller.js");
+const uploadImgMulter = require("../config/multer.config.js");
+const { allProductsBySellerId, allProductsByCategoryId, getProduct } = require("../controllers/product.controller.js");
 
 const apiRoutes = Router();
 
@@ -28,6 +30,11 @@ apiRoutes.get("/admin/get-users", validateAccessToken, checkRole, getAllUsers);
 apiRoutes.post("/admin/generate-category", validateAccessToken, checkRole, generateNewCategory);
 
 
-apiRoutes.post("/seller/upload-product", validateAccessToken, checkRole, createProduct);
-
+apiRoutes.post("/seller/upload-product", validateAccessToken, checkRole, uploadImgMulter.array("images", 5), createProduct);
+// apiRoutes.delete("/product/:id/delete-product", validateAccessToken, checkRole, deleteProduct);
 module.exports = apiRoutes;
+apiRoutes.get("/seller/:id/products", allProductsBySellerId);
+apiRoutes.get("/category/:id/products", allProductsByCategoryId);
+apiRoutes.get("/product/:id", getProduct);
+
+apiRoutes.patch("/product/:id/update-details", validateAccessToken, checkRole, updateProductDetails);

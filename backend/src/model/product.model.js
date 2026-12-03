@@ -45,9 +45,19 @@ const productSchema = new mongoose.Schema(
             ref: "User",
             required: [true, "Seller is required"]
         },
-
         images: {
-            type: [String],
+            type: [
+                {
+                    url: {
+                        type: String,
+                        required: true
+                    },
+                    fileId: {
+                        type: String,
+                        required: true
+                    }
+                }
+            ],
             required: true,
             validate: {
                 validator: function (images) {
@@ -61,11 +71,7 @@ const productSchema = new mongoose.Schema(
             type: Boolean,
             default: true
         }
-    },
-    {
-        timestamps: true
-    }
-);
+},{timestamps: true});
 
 const ProductModel = mongoose.model("Product", productSchema);
 module.exports = ProductModel
