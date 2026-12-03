@@ -63,7 +63,7 @@ const registerUserAccount = async (req, res) => {
     }
 }
 
-const registerSallerAccount = async (req, res) => {
+const registersellerAccount = async (req, res) => {
     let userDatainDb = false;
     try {
         const { username, name, email, password, phoneNum } = req.data;
@@ -449,4 +449,4 @@ const getMe = async (req, res) => {
     }
 };
 
-module.exports = { registerUserAccount, registerSallerAccount, registerAdminAccount, loginAccount, logoutAccount, genNewAccessToken, forgetPassword, resetPassword, getMe };
+module.exports = { registerUserAccount, registersellerAccount, registerAdminAccount, loginAccount, logoutAccount, genNewAccessToken, forgetPassword, resetPassword, getMe };

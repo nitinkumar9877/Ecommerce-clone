@@ -7,6 +7,9 @@ http://localhost:2222/api/auth/forget-password  <!-- Currently forget password a
 http://localhost:2222/api/auth/reset-password
 http://localhost:2222/api/auth/register/admin
 
-http://localhost:2222/api/user/me
+http://localhost:2222/api/user/me <!-- Get -->
 
-http://localhost:2222/api/admin/saller-approved
+http://localhost:2222/api/admin/sellers/:id/approval
+http://localhost:2222/api/admin/get-sellers
+http://localhost:2222/api/admin/get-sellers  <!-- Get -->
+http://localhost:2222/api/admin/category/:id/approval
