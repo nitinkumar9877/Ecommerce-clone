@@ -17,3 +17,7 @@ http://localhost:2222/api/category/:id/products <!-- category id --> <!-- Get --
 http://localhost:2222/api/product/:id <!-- product id --> <!-- Get -->
 <!-- Not complete yet --> http://localhost:2222/api/product/:id/delete-product <!-- Delete --> <!-- Seller or admin both can delete the product--> <!-- productId -->
 http://localhost:2222/api/product/:id/update-details <!-- patch --> <!-- product id --> <!-- description, price, stock, category all require -->
+http://localhost:2222/api/admin/generate-header 
+http://localhost:2222/api/header  <!-- Get --> <!-- getHeader -->
+http://localhost:2222/api/admin/generate-banner 
+http://localhost:2222/api/banner  <!-- get all banners -->

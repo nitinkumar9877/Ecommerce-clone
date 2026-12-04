@@ -8,6 +8,8 @@ const { checkRole } = require("../middleware/role.middleware.js");
 const { createProduct, updateProductDetails } = require("../controllers/seller.controller.js");
 const uploadImgMulter = require("../config/multer.config.js");
 const { allProductsBySellerId, allProductsByCategoryId, getProduct } = require("../controllers/product.controller.js");
+const { createHeader, createBanner } = require("../controllers/createHomepage.controller.js");
+const { getHeader, getBanner } = require("../controllers/getHomePage.controller.js");
 
 const apiRoutes = Router();
 
@@ -38,3 +40,9 @@ apiRoutes.get("/category/:id/products", allProductsByCategoryId);
 apiRoutes.get("/product/:id", getProduct);
 
 apiRoutes.patch("/product/:id/update-details", validateAccessToken, checkRole, updateProductDetails);
+
+apiRoutes.post("/admin/generate-header", validateAccessToken, checkRole, uploadImgMulter.single("logo"),createHeader);
+apiRoutes.get("/header", getHeader);
+
+apiRoutes.post("/admin/generate-banner", validateAccessToken, checkRole, uploadImgMulter.single("image"),createBanner);
+apiRoutes.get("/banner", getBanner);

@@ -152,28 +152,28 @@ const getProduct = async (req, res) => {
     }
 }
 
-const addWishlistByBuyer = async (req, res) => {
-    const user = req.user;
-    if (user.role !== "customer") {
-        return res.status(403).json({
-            success: false,
-            message: "Only users can allow to add the product in wishlist"
-        });
-    };
-    const userId = user._id;
-    const productId = req.params.id;
-    try {
-        const product = req.findById(productId);
-        if (!product){
-            return res.status(400).json({
-                success:false,
-                message:"Product not found"
-            });
-        }
-        try{
-            const wishlistHaveAlreadyProduct = await WishlistModel.find({product:productId, user: userId})
-        }
-            const response = await WishlistModel()
-    }
-}
+// const addWishlistByBuyer = async (req, res) => {
+//     const user = req.user;
+//     if (user.role !== "customer") {
+//         return res.status(403).json({
+//             success: false,
+//             message: "Only users can allow to add the product in wishlist"
+//         });
+//     };
+//     const userId = user._id;
+//     const productId = req.params.id;
+//     try {
+//         const product = req.findById(productId);
+//         if (!product){
+//             return res.status(400).json({
+//                 success:false,
+//                 message:"Product not found"
+//             });
+//         }
+//         try{
+//             const wishlistHaveAlreadyProduct = await WishlistModel.find({product:productId, user: userId})
+//         }
+//             const response = await WishlistModel()
+//     }
+// }
 module.exports = { deleteProduct, allProductsBySellerId, allProductsByCategoryId, getProduct };

@@ -1,0 +1,526 @@
+/* Banner Section - Unique & Attractive Design */
+.bannerSection {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+}
+
+/* Carousel Container */
+.carousel {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+
+.carouselInner {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  will-change: transform;
+}
+
+/* Individual Banner Slide */
+.bannerSlide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bannerImageWrapper {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.bannerImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), filter 0.8s ease;
+  filter: brightness(0.7) saturate(1.1);
+}
+
+.bannerSlide.active .bannerImage {
+  transform: scale(1.05);
+  filter: brightness(0.65) saturate(1.2);
+}
+
+/* Gradient Overlay */
+.bannerOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    135deg,
+    rgba(15, 15, 26, 0.9) 0%,
+    rgba(26, 26, 46, 0.7) 40%,
+    rgba(22, 33, 62, 0.4) 70%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.bannerOverlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 30% 50%,
+    rgba(255, 215, 0, 0.08) 0%,
+    transparent 60%
+  );
+  pointer-events: none;
+}
+
+/* Content Container */
+.bannerContent {
+  position: relative;
+  z-index: 3;
+  max-width: 720px;
+  padding: 0 48px;
+  text-align: left;
+  animation: slideUpFade 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+.bannerSlide.active .bannerContent {
+  animation: slideUpFade 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.3s forwards;
+}
+
+@keyframes slideUpFade {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Category Badge */
+.categoryBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.2) 0%, rgba(255, 179, 0, 0.15) 100%);
+  border: 1px solid rgba(255, 215, 0, 0.3);
+  border-radius: 50px;
+  color: #ffd700;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.2); }
+  50% { box-shadow: 0 0 20px 4px rgba(255, 215, 0, 0.15); }
+}
+
+/* Title */
+.bannerTitle {
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff;
+  margin: 0 0 20px;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #fff 0%, #ffd700 50%, #fff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 4px 24px rgba(255, 215, 0, 0.15);
+}
+
+/* Description */
+.bannerDescription {
+  font-size: clamp(16px, 2vw, 20px);
+  font-weight: 400;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0 0 36px;
+  max-width: 540px;
+}
+
+/* CTA Button */
+.bannerCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 40px;
+  background: linear-gradient(135deg, #ffd700 0%, #ffb300 100%);
+  border: none;
+  border-radius: 16px;
+  color: #1a1a2e;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  box-shadow: 
+    0 4px 20px rgba(255, 215, 0, 0.3),
+    0 0 0 1px rgba(255, 215, 0, 0.1) inset;
+  position: relative;
+  overflow: hidden;
+}
+
+.bannerCta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #ffed4e 0%, #ffd700 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.bannerCta:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 
+    0 8px 32px rgba(255, 215, 0, 0.4),
+    0 0 0 1px rgba(255, 215, 0, 0.2) inset;
+}
+
+.bannerCta:hover::before {
+  opacity: 1;
+}
+
+.bannerCta:active {
+  transform: translateY(-1px) scale(0.98);
+}
+
+.bannerCta span {
+  position: relative;
+  z-index: 1;
+}
+
+.bannerCta svg {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.3s ease;
+}
+
+.bannerCta:hover svg {
+  transform: translateX(4px);
+}
+
+/* Navigation Arrows */
+.carouselNav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(26, 26, 46, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: #fff;
+}
+
+.carouselNav:hover {
+  background: rgba(255, 215, 0, 0.2);
+  border-color: rgba(255, 215, 0, 0.4);
+  color: #ffd700;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.carouselNav:focus-visible {
+  outline: 2px solid #ffd700;
+  outline-offset: 3px;
+}
+
+.carouselNavPrev {
+  left: 32px;
+}
+
+.carouselNavNext {
+  right: 32px;
+}
+
+.carouselNav svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Pagination Dots */
+.carouselDots {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 12px;
+  padding: 8px 16px;
+  background: rgba(26, 26, 46, 0.7);
+  border-radius: 50px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  position: relative;
+}
+
+.dot::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.dot:hover {
+  background: rgba(255, 215, 0, 0.6);
+  transform: scale(1.2);
+}
+
+.dot.active {
+  background: #ffd700;
+  width: 28px;
+  border-radius: 50px;
+  box-shadow: 0 0 16px rgba(255, 215, 0, 0.5);
+}
+
+.dot.active::before {
+  border-color: rgba(255, 215, 0, 0.3);
+  inset: -6px;
+}
+
+.dot:focus-visible {
+  outline: 2px solid #ffd700;
+  outline-offset: 3px;
+}
+
+/* Progress Bar */
+.progressBar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #ffd700, #ffb300, #ffd700);
+  background-size: 200% 100%;
+  animation: progressFill 5s linear infinite, shimmer 2s linear infinite;
+  transform-origin: left;
+  transform: scaleX(0);
+  z-index: 5;
+}
+
+.bannerSlide.active .progressBar {
+  animation: progressFill 5s linear forwards, shimmer 2s linear infinite;
+}
+
+@keyframes progressFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Loading Skeleton */
+.bannerSkeleton {
+  width: 100%;
+  height: 520px;
+  background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.skeletonImage {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.skeletonContent {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 720px;
+  padding: 0 48px;
+  text-align: left;
+}
+
+.skeletonBadge {
+  width: 140px;
+  height: 36px;
+  border-radius: 50px;
+  background: rgba(255, 255, 255, 0.08);
+  margin-bottom: 24px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.skeletonTitle {
+  width: 70%;
+  height: 56px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  margin-bottom: 20px;
+  animation: pulse 1.5s ease-in-out infinite 0.1s;
+}
+
+.skeletonDesc {
+  width: 50%;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 36px;
+  animation: pulse 1.5s ease-in-out infinite 0.2s;
+}
+
+.skeletonCta {
+  width: 180px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255,215,0,0.2) 0%, rgba(255,179,0,0.15) 100%);
+  animation: pulse 1.5s ease-in-out infinite 0.3s;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.9; }
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .carousel {
+    height: 480px;
+  }
+  
+  .bannerContent {
+    padding: 0 32px;
+  }
+  
+  .carouselNav {
+    width: 48px;
+    height: 48px;
+  }
+  
+  .carouselNavPrev { left: 16px; }
+  .carouselNavNext { right: 16px; }
+}
+
+@media (max-width: 768px) {
+  .carousel {
+    height: 440px;
+  }
+  
+  .bannerContent {
+    padding: 0 24px;
+    text-align: center;
+  }
+  
+  .categoryBadge {
+    margin: 0 auto 20px;
+  }
+  
+  .bannerDescription {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  
+  .bannerCta {
+    padding: 16px 32px;
+    font-size: 15px;
+  }
+  
+  .carouselNav {
+    display: none;
+  }
+  
+  .carouselDots {
+    bottom: 20px;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  
+  .dot {
+    width: 8px;
+    height: 8px;
+  }
+  
+  .dot.active {
+    width: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .carousel {
+    height: 400px;
+  }
+  
+  .bannerTitle {
+    font-size: clamp(28px, 7vw, 40px);
+  }
+  
+  .bannerDescription {
+    font-size: 15px;
+  }
+  
+  .bannerCta {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 24px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .carouselInner,
+  .bannerImage,
+  .bannerContent,
+  .categoryBadge,
+  .progressBar,
+  .skeletonImage,
+  .skeletonBadge,
+  .skeletonTitle,
+  .skeletonDesc,
+  .skeletonCta {
+    animation: none !important;
+    transition: none !important;
+  }
+  
+  .bannerSlide.active .bannerImage {
+    transform: none;
+  }
+  
+  .bannerSlide.active .bannerContent {
+    opacity: 1;
+    transform: none;
+  }
+  
+  .bannerSlide.active .progressBar {
+    transform: scaleX(1);
+  }
+}
