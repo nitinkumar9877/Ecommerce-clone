@@ -5,12 +5,13 @@ const userModel = require("../model/user.model");
 const validateRegisterMiddleware = (registerValidationsSchema) => {
     return (req, res, next) => {
         const { username, name, email, password, phoneNum } = req.body;
-        if (!username, !name, !email, !password, !phoneNum) {
+        if (!username || !name || !email || !password || !phoneNum) {
             return res.status(400).json({
                 success: false,
                 message: "username, name, email, password, phone-Number are required"
-            })
-        }
+            });
+        };
+
         const result = registerValidationsSchema.safeParse(req.body);
         if (!result.success) {
             return res.status(400).json({
@@ -20,8 +21,8 @@ const validateRegisterMiddleware = (registerValidationsSchema) => {
                     field: issue.path.join("."),
                     message: issue.message
                 }))
-            })
-        }
+            });
+        };
 
         req.data = result.data;
         next();
@@ -66,6 +67,11 @@ const validateAccessToken = async (req, res, next) => {
             });
         }
         console.log("Access token : ", accessToken);
+
+        const deviceId = req.get("x-device-id");
+        if (!deviceId) {
+            throw new Error("Device ID is required");
+        }
         // 2. Verify access token
         const decoded = jwt.verify(accessToken, configData.JWT_ACCESS_SECRET);
 

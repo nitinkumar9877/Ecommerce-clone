@@ -218,9 +218,7 @@ const loginAccount = async (req, res) => {
                         count++;
                     }
                 }
-            } else {
-                throw new Error("User have no login in these device");
-            }
+            } 
         } catch {
             const tokenDoc = await TokenModel.create({
                 _id: sessionId,
