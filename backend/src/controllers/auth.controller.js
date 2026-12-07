@@ -233,7 +233,8 @@ const loginAccount = async (req, res) => {
         }
         return res.status(200).json({
             success: true,
-            message: "Login Successfully!!!"
+            message: "Login Successfully!!!",
+            role: user.role
         })
     } catch (error) {
         printCatchError(error);

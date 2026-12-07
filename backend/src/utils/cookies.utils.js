@@ -16,7 +16,7 @@ const generateToken = (payload) => {
 
 const setAccesstoken = (res, accessToken) => {
     res.cookie("AccessToken", accessToken, {
-        httpOnly: isProduction,
+        httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         maxAge: 15 * 60 * 1000
