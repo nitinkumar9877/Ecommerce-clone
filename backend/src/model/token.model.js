@@ -12,8 +12,7 @@ const tokenSchema = new mongoose.Schema(
             type: String,
             required: true,
         },
-        // Store a hash of the refresh token, not the raw token.
-        refreshTokenHash: {
+        refreshToken: {
             type: String,
             required: true,
         },

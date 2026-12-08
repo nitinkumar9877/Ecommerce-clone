@@ -1,6 +1,6 @@
-const mongoose = require("mongoose");
+const { randomUUID } = require("node:crypto");
 const userModel = require("../../model/user.model.js");
-const { generateToken, setAccesstoken, setRefreshToken } = require("../../utils/cookies.utils.js");
+const { generateToken, setAccesstoken, setRefreshToken, setDeviceId, clearCookies } = require("../../utils/cookies.utils.js");
 const { hashPasswordGenerate, comparePassword } = require("../../utils/password.utils.js");
 const TokenModel = require("../../model/token.model.js");
 const { AUTH_MESSAGES } = require("./auth.constants.js");
@@ -20,7 +20,7 @@ const registerAccount = async (data, role, isApproved) => {
         const { password: _, ...safeUser } = user.toObject();
         return safeUser;
     } catch (error) {
-        throw new Error(error);
+        throw error;
     }
 };
 
@@ -38,16 +38,27 @@ const loginAccount = async (userData) => {
         const { password: _, ...safeUser } = user.toObject();
         return safeUser;
     } catch (error) {
-        throw new Error(error);
+        throw error;
 
     }
 };
 
-const createSession = async (user, req, res) => {
-    const deviceId = req.get("x-device-id");
+const ensureDeviceIdCookie = (res, req) => {
+    const existingDeviceId = req.cookies?.deviceId;
+    if (existingDeviceId) {
+        return existingDeviceId;
+    }
+
+    const deviceId = randomUUID();
+    setDeviceId(res, deviceId);
+    return deviceId;
+};
+
+const createSession = async (user, req, res, deviceId = req.cookies?.deviceId) => {
     if (!deviceId) {
         throw new Error("Device ID is required");
     }
+
     const tokens = await generateToken({
         userid: user._id,
         role: user.role,
@@ -61,7 +72,7 @@ const createSession = async (user, req, res) => {
         { userId: user._id, deviceId },
         {
             $set: {
-                refreshToken, // Prefer storing a hash of this value instead.
+                refreshToken,
                 expiresAt,
                 userAgent: req.get("user-agent") || null,
                 ipAddress: req.ip || null,
@@ -79,17 +90,15 @@ const createSession = async (user, req, res) => {
 };
 
 const logoutAccount = async (user, req, res) => {
-    const deviceId = req.get("x-device-id");
+    const deviceId = req.cookies.deviceId;
     if (!deviceId) {
         throw new Error("Device ID is required");
     }
-    
-    const tokenDoc = await TokenModel.findOne({ userId: user._id, deviceId });
 
+    const tokenDoc = await TokenModel.findOne({ userId: user._id, deviceId });
     if (tokenDoc) {
         await TokenModel.deleteOne({ _id: tokenDoc._id });
-        res.clearCookie("AccessToken");
-        res.clearCookie("RefreshToken");
+        await clearCookies(res);
         return res.status(200).json({
             success: true,
             message: "Logout successful"
@@ -99,4 +108,21 @@ const logoutAccount = async (user, req, res) => {
     }
 }
 
-module.exports = { registerAccount, createSession, loginAccount, logoutAccount }
+const compaireOldAndUserPassword = async (userId, oldPassword) => {
+    const user = await userModel.findById(userId);
+    const isSame = await comparePassword(oldPassword, user.password);
+    return isSame;
+}
+
+const setNewPassword = async (userId, newPassword) => {
+    const hashPassword = await hashPasswordGenerate(newPassword);
+    console.log("HassPassword: ", hashPassword);
+    try {
+        const user = await userModel.findByIdAndUpdate(userId, { password: hashPassword });
+        const { password: _, ...safeUser } = user.toObject();
+        return safeUser;
+    } catch (error) {
+        throw error;
+    }
+}
+module.exports = { registerAccount, createSession, loginAccount, logoutAccount, compaireOldAndUserPassword, setNewPassword, ensureDeviceIdCookie };

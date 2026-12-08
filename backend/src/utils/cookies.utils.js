@@ -32,4 +32,33 @@ const setRefreshToken = (res, refreshToken) => {
     })
 }
 
-module.exports = { generateToken , setAccesstoken, setRefreshToken}
+const setDeviceId = (res, deviceId) => {
+    res.cookie("deviceId", deviceId, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: "strict",
+        path: "/api/auth",
+        maxAge: 365 * 24 * 60 * 60 * 1000,
+    })
+}
+
+const clearCookies = (res) => {
+    res.clearCookie("AccessToken", {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: "lax",
+    });
+    res.clearCookie("RefreshToken", {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: "lax",
+    });
+    res.clearCookie("deviceId", {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: "strict",
+        path: "/api/auth",
+    });
+};
+
+module.exports = { generateToken, setAccesstoken, setRefreshToken, setDeviceId, clearCookies }

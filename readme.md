@@ -1,11 +1,11 @@
 http://localhost:2222/api/auth/register
 http://localhost:2222/api/auth/register/seller
+http://localhost:2222/api/auth/register/admin
 http://localhost:2222/api/auth/login
 http://localhost:2222/api/auth/logout
-http://localhost:2222/api/auth/gen-token
-<!-- Currently forget password api is not completed --> http://localhost:2222/api/auth/forget-password  
+http://localhost:2222/api/auth/gen-new-access-token
 http://localhost:2222/api/auth/reset-password
-http://localhost:2222/api/auth/register/admin
+<!-- Currently forget password api is not completed --> http://localhost:2222/api/auth/forget-password  
 http://localhost:2222/api/user/me <!-- Get -->
 http://localhost:2222/api/admin/sellers/:id/approval
 http://localhost:2222/api/admin/get-sellers

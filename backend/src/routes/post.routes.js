@@ -1,9 +1,8 @@
 const { Router } = require("express");
 
-const { registerUserAccount, registersellerAccount, registerAdminAccount, loginAccount, logoutAccount, genNewAccessToken, forgetPassword, resetPassword, getMe } = require("../controllers/auth.controller.js");
+const { forgetPassword, getMe } = require("../controllers/auth.controller.js");
 const { sellerApprovedFromAdmin, getAllsellers, getAllUsers, generateNewCategory, isApproveCategory } = require("../controllers/admin.controller.js");
-const { registerValidationsSchema, loginValidationsSchema } = require("../validations/user.validation.js");
-const { validateRegisterMiddleware, validateLoginMiddleware, validateAccessToken } = require("../middleware/auth.middleware.js");
+const { validateAccessToken } = require("../middleware/auth.middleware.js");
 const { checkRole } = require("../middleware/role.middleware.js");
 const { createProduct, updateProductDetails } = require("../controllers/seller.controller.js");
 const uploadImgMulter = require("../config/multer.config.js");
@@ -13,14 +12,7 @@ const { getHeader, getBanner } = require("../controllers/getHomePage.controller.
 
 const apiRoutes = Router();
 
-// apiRoutes.post("/auth/register", validateRegisterMiddleware(registerValidationsSchema), registerUserAccount);
-// apiRoutes.post("/auth/register/seller", validateRegisterMiddleware(registerValidationsSchema), registersellerAccount);
-// apiRoutes.post("/auth/register/admin", validateRegisterMiddleware(registerValidationsSchema), registerAdminAccount);
-// apiRoutes.post("/auth/login", validateLoginMiddleware(loginValidationsSchema), loginAccount);
-// apiRoutes.post("/auth/logout", validateAccessToken, logoutAccount);
-// apiRoutes.post("/auth/gen-token", genNewAccessToken);
 // apiRoutes.post("/auth/forget-password", forgetPassword);  // not working properly because of not complete controller function
-// apiRoutes.post("/auth/reset-password", validateAccessToken, resetPassword);
 
 apiRoutes.get("/user/me", validateAccessToken, getMe);
 
@@ -41,8 +33,8 @@ apiRoutes.get("/product/:id", getProduct);
 
 apiRoutes.patch("/product/:id/update-details", validateAccessToken, checkRole, updateProductDetails);
 
-apiRoutes.post("/admin/generate-header", validateAccessToken, checkRole, uploadImgMulter.single("logo"),createHeader);
+apiRoutes.post("/admin/generate-header", validateAccessToken, checkRole, uploadImgMulter.single("logo"), createHeader);
 apiRoutes.get("/header", getHeader);
 
-apiRoutes.post("/admin/generate-banner", validateAccessToken, checkRole, uploadImgMulter.single("image"),createBanner);
+apiRoutes.post("/admin/generate-banner", validateAccessToken, checkRole, uploadImgMulter.single("image"), createBanner);
 apiRoutes.get("/banner", getBanner);

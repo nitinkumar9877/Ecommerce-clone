@@ -1,19 +1,11 @@
-"use client"
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React from 'react'
 
-const HomePage = () => {
-
-  const router = useRouter();
-  useEffect(() => {
-    router.replace('/home');
-  }, [router]);
-
+const Home = () => {
   return (
     <div>
-      Loading...
+      This is the home page
     </div>
   )
 }
 
-export default HomePage
+export default Home

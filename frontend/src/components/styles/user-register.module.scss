@@ -1,0 +1,21 @@
+.container {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr;
+  //   padding:50px 80px;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 1.1fr 0.9fr;
+  }
+}
+
+.wrapper {
+  display: flex;
+  align-items: center;
+  background: #F7F8FD;
+
+  @media (max-width: 1024px) {
+    flex-direction: column;
+    padding: 50px 20px;
+  }
+}
