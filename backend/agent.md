@@ -1,673 +1,784 @@
 # Backend Agent Guide
 
-## 1. Purpose and Current Runtime State
+## Purpose
 
-This directory is a Node.js, Express 5, CommonJS backend for the Ecommerce Clone.
+This document describes the backend as it exists in this repository. It is intended so an AI or developer can understand the structure, trace a request, modify code in the correct layer, and avoid breaking the authentication and session model.
 
-The active application is a **modular monolith** built around MongoDB/Mongoose. A legacy controller-and-route layer also exists under `src/controllers/` and `src/routes/`, but it is **not mounted** by the current `src/app.js`. The active Express app currently mounts only `src/modules/auth/auth.routes.js`.
+The backend is a CommonJS Node.js/Express service for an ecommerce application. MongoDB is the primary persistent store. ImageKit stores uploaded product/header/banner media. Supabase/PostgreSQL code exists as a separate, currently unmounted database helper and is not the application database used by the models.
 
-Therefore:
+## High-level runtime flow
 
-- Implement or change authentication work in `src/modules/auth/` and shared auth middleware/utilities.
-- Do not assume legacy endpoints in `src/routes/post.routes.js` are reachable.
-- Do not enable `src/routes/post.routes.js` merely because it exists; mounting it would introduce a mix of active and legacy code and should be treated as an integration decision.
-- MongoDB is the implemented database for the running application.
-- ImageKit is the implemented image storage provider.
-- Supabase/PostgreSQL and Prisma files exist, but they are not in the active startup or request path.
+1. `server.js` loads environment configuration and the Express app.
+2. `server.js` calls `connectDb()` to connect to MongoDB, then starts listening on `PORT`.
+3. `src/app.js` adds CORS, JSON/form parsing, and cookie parsing.
+4. The only route mounted by `src/app.js` today is `/api/auth`, backed by `src/modules/auth/auth.routes.js`.
+5. `src/routes/post.routes.js` is complete enough to define ecommerce/admin/seller/homepage routes, but its mount line is commented out in `src/app.js`.
+6. Consequently, the full ecommerce routes in `post.routes.js` are currently inactive unless that router is mounted.
 
-## 2. Runtime Entry Flow
-
-```text
-npm run dev
-  -> nodemon server.js
-  -> server.js loads src/config/environment.config.js
-  -> environment variables are read and required values are checked
-  -> src/app.js builds the Express application
-  -> MongoDB connect function is called
-  -> Express listens on configData.PORT
-
-HTTP browser request
-  -> CORS
-  -> express.json()
-  -> express.urlencoded({ extended: true })
-  -> cookie-parser
-  -> /api/auth/* modular auth router
-  -> route validation/auth middleware
-  -> auth controller
-  -> auth service
-  -> Mongoose models and shared utilities
-  -> JSON response
-```
-
-### `server.js`
-
-- Loads the environment module.
-- Loads the Express app.
-- Loads `connectDb`.
-- Calls `connectDb()` without awaiting it.
-- Calls `app.listen(configData.PORT)`.
-- Does not have a global Promise or Express error-handler fallback.
-
-This means startup may announce that the server is listening before MongoDB is connected. `connectDb()` itself catches its Mongoose connection error instead of throwing it.
-
-### `src/app.js`
-
-The active app configuration is:
-
-1. Create an Express app.
-2. Configure CORS with `credentials: true`.
-3. Allow the origin from `FRONTEND_URL`, or use `http://localhost:3000`.
-4. Parse JSON bodies.
-5. Parse URL-encoded bodies.
-6. Parse cookies.
-7. Mount `authRouter` at `/api/auth`.
-8. Keep `apiRoutes` imported but commented out of `app.use`.
-
-The legacy mount is:
-
-```js
-// app.use("/api",apiRoutes);
-```
-
-This means all `/api/admin`, `/api/seller`, `/api/product`, `/api/category`, `/api/header`, `/api/banner`, and `/api/user/*` routes are currently unreachable.
-
-## 3. Complete Folder Map
+## Directory map
 
 ```text
 backend/
-├── agent.md                              # This repository guide
-├── package.json                          # npm scripts and dependencies
-├── package-lock.json                     # locked dependency versions
-├── prisma.config.ts                      # Prisma CLI agent skill configuration only
-├── server.js                            # process entry point
-├── uploads/                             # present directory; not used by active multer memory storage
+├── server.js                 # Process entry point
+├── package.json              # Dependencies and npm scripts
+├── prisma.config.ts          # Prisma CLI skill configuration only
+├── .env                      # Local environment values; never commit or expose
 └── src/
-    ├── app.js                           # Express middleware and active router mounting
+    ├── app.js                # Express middleware and active router mounting
     ├── config/
-    │   ├── environment.config.js        # dotenv loading and required env validation
-    │   ├── imagekit.config.js           # ImageKit SDK instance
-    │   └── multer.config.js             # memory upload storage and image validation
-    ├── controllers/
-    │   ├── auth.controller.js           # legacy auth controller
-    │   ├── admin.controller.js          # legacy admin operations
-    │   ├── seller.controller.js         # legacy seller product operations
-    │   ├── product.controller.js        # legacy public/product/wishlist operations
-    │   ├── createHomepage.controller.js # legacy header/banner creation
-    │   └── getHomePage.controller.js    # legacy header/banner reads
+    │   ├── environment.config.js
+    │   ├── imagekit.config.js
+    │   └── multer.config.js
     ├── middleware/
-    │   ├── auth.middleware.js           # Zod body validation and JWT cookie verification
-    │   ├── role.middleware.js           # coarse admin-or-seller middleware
-    │   └── multer.middleware.js         # empty placeholder module
-    ├── model/
-    │   ├── user.model.js                # User Mongoose model
-    │   ├── token.model.js               # refresh-session/device Mongoose model
-    │   ├── product.model.js             # Product Mongoose model
-    │   ├── Category.model.js            # Category Mongoose model
-    │   ├── banner.model.js              # Banner Mongoose model
-    │   ├── header.model.js              # Header Mongoose model
-    │   └── wishlist.model.js            # Wishlist Mongoose model
+    │   ├── auth.middleware.js
+    │   ├── role.middleware.js
+    │   └── multer.middleware.js
     ├── modules/
-    │   └── auth/
-    │       ├── auth.routes.js           # active auth HTTP route table
-    │       ├── auth.controller.js       # HTTP orchestration and response shaping
-    │       ├── auth.service.js          # account and session domain operations
-    │       ├── auth.validation.js       # Zod request schemas
-    │       └── auth.constants.js        # auth messages and role constants
-    ├── mongodb/
-    │   └── connect.mondoDb.js           # Mongoose MongoDB connection helper
+    │   └── auth/             # Primary/layered auth module
+    ├── controllers/           # Legacy route controllers
     ├── routes/
-    │   └── post.routes.js               # legacy route table, not mounted
+    │   └── post.routes.js     # Legacy/inactive ecommerce route table
+    ├── model/                 # Mongoose schemas and models
+    ├── mongodb/
+    │   └── connect.mondoDb.js
     ├── supabseDb/
-    │   └── connect.supabaseDb.js        # unused PostgreSQL/pg pool wrapper
+    │   └── connect.supabaseDb.js
     ├── utils/
-    │   ├── cookies.utils.js             # JWT creation and cookie setters
-    │   ├── password.utils.js            # bcrypt hashing/comparison
-    │   └── errors.utils.js              # console-only error logging
+    │   ├── cookies.utils.js
+    │   ├── errors.utils.js
+    │   └── password.utils.js
     └── validations/
-        └── user.validation.js            # legacy duplicate auth Zod schemas
+        └── user.validation.js
 ```
 
-## 4. Active API
+## Technology and dependencies
 
-All active routes are prefixed with `/api/auth`.
+- Node.js with CommonJS modules (`type: "commonjs"`).
+- Express 5.
+- Mongoose 9 for MongoDB schemas and queries.
+- Zod 4 for auth request validation.
+- bcrypt 6 with cost factor 12 for password hashing.
+- jsonwebtoken 9 for access/refresh JWTs.
+- cookie-parser for HttpOnly cookies.
+- CORS for the frontend origin.
+- Multer 2 with memory storage for image uploads.
+- ImageKit for remote image storage.
+- `pg` and Supabase PostgreSQL helper code, but no Prisma schema or active Prisma database use.
+- Nodemon for development.
 
-| Method | Path | Middleware | Behavior |
-|---|---|---|---|
-| POST | `/api/auth/register` | register Zod validation | Creates a `customer` account, creates a device session, sets access and refresh cookies |
-| POST | `/api/auth/register/seller` | register Zod validation | Creates a seller account with `isApproved: false`, creates a device session, sets cookies |
-| POST | `/api/auth/register/Admin` | register Zod validation | Creates an `admin` account with `isApproved: true`; path casing is exact and unusual |
-| POST | `/api/auth/login` | login Zod validation | Verifies email/password and creates or replaces a device session |
-| POST | `/api/auth/logout` | access JWT middleware | Deletes the user's current `x-device-id` session and clears cookies |
-| POST | `/api/auth/gen-new-access-token` | refresh JWT middleware | Verifies refresh cookie, loads user, creates a new access/refresh pair and replaces the device session |
-| POST | `/api/auth/reset-password` | access JWT middleware | Compares old password and replaces it with a bcrypt hash |
+Run the backend with:
 
-Not mounted:
-
-- `/api/auth/forget-password`
-- `/api/user/me`
-- Legacy admin/seller/product/header/banner routes
-
-The route named `/api/auth/register/Admin` has a capital `A`. Integration code must use that exact spelling unless the route is intentionally normalized later.
-
-## 5. Auth Module Design
-
-### Design Principle
-
-The auth module uses a **layered, separation-of-concerns design** inside a modular monolith:
-
-```text
-HTTP route
-  -> validation/presentation middleware
-  -> controller
-  -> service
-  -> model/utility
+```bash
+cd backend
+npm install
+npm run dev
 ```
 
-Responsibilities are intentionally separated:
+There is no working test script (`npm test` currently fails intentionally). There is no build step.
 
-- `auth.routes.js`: defines routes and composes middleware.
-- `auth.validation.js`: defines Zod contracts.
-- `auth.middleware.js`: parses/validates request data and verifies cookie JWTs.
-- `auth.controller.js`: translates service outcomes into HTTP status and JSON.
-- `auth.service.js`: owns account lookup, duplicate checks, password verification, session creation, logout, and password replacement.
-- Mongoose and utility modules: persist users/sessions and implement cryptographic primitives.
+## Entry points
 
-This is the **controller-service-repository-adjacent** pattern: it is not strict Clean/Hexagonal Architecture because controllers and services import concrete Mongoose models and utility modules directly. It does achieve useful separation at the module boundary.
+### `server.js`
 
-Supporting design principles visible in the implementation:
+- Imports `environment.config.js`, `app.js`, and the MongoDB connector.
+- Calls `connectDb()` without awaiting it before `app.listen(...)`.
+- Starts Express on `configData.PORT`.
+- Logs startup and database connection state.
+- Does not contain separate HTTPS setup, clusters, or a shutdown handler.
 
-- **Single responsibility:** validation, HTTP handling, auth operations, password hashing, and JWT/cookie behavior have separate files.
-- **Defense in depth:** Zod validates input before the service, JWT middleware verifies identity, and sensitive role logic is expected to be checked again near the protected operation.
-- **Stateless access-token authentication plus server-side refresh-session tracking:** access JWTs carry identity, while refresh sessions are stored in MongoDB by user and device.
-- **Fail-fast configuration:** required environment values are checked before exporting application configuration.
-- **Password encapsulation:** no plaintext password should be accessed outside auth registration/login/reset services.
-- **Device-scoped sessions:** each `x-device-id` represents one session record for a user.
+Because `connectDb()` is asynchronous but not awaited, the HTTP server can start while MongoDB is still connecting. The environment module also throws immediately if required variables are missing.
 
-Do not call this fully stateless authentication. Access JWT verification is stateless, but refresh-session management uses `TokenModel`.
+### `src/app.js`
 
-### Registration Flow
+Active middleware order:
 
-1. `auth.routes.js` attaches `validateRegisterMiddleware(registerValidationsSchema)`.
-2. The middleware first requires all registration fields.
-3. Zod trims name, username, and email; validates the email format; validates username/name lengths; requires exactly 10 numeric phone digits; and requires a strong password.
-4. Validated data is placed in `req.data`.
-5. The controller chooses role and approval state:
-   - Customer: `role = "customer"`, `isApproved = true`
-   - Seller: `role = "seller"`, `isApproved = false`
-   - Admin: `role = "admin"`, `isApproved = true`
-6. `registerAccount` checks existing email and phone with separate MongoDB queries.
-7. The password is bcrypt-hashed with `bcrypt.genSalt(12)`.
-8. A User document is created.
-9. The returned Mongoose object is converted to a plain object with `password` removed.
-10. `createSession` requires `x-device-id`, creates access and refresh JWTs, creates/replaces a `Token` document, sets both HttpOnly cookies, and returns success.
+1. CORS with `FRONTEND_URL` or `http://localhost:3000`, credentials enabled.
+2. `express.json()`.
+3. `express.urlencoded({ extended: true })`.
+4. `cookieParser()`.
+5. `/api/auth` auth router.
 
-Seller registration and admin registration create a session immediately. There is no approval gate in the session or product implementation.
+The broader router is commented out:
 
-### Login Flow
+```js
+// app.use("/api", apiRoutes);
+```
 
-1. Login Zod validation requires an email and a non-empty password.
-2. `loginAccount` finds the user by email.
-3. The password is compared using bcrypt.
-4. The password field is removed before passing the user into session creation.
-5. `createSession` requires `x-device-id`.
-6. A unique `(userId, deviceId)` session is created or updated.
-7. Access and refresh cookies are set.
+Do not assume `/api/user/me`, `/api/admin/...`, or `/api/seller/...` exist over HTTP until this mount is restored and the route table is corrected.
 
-Email uniqueness and password checks are application-level/Mongoose checks; the route does not expose password or token values in JSON.
+## Environment configuration
 
-### Access-Token Flow
+`src/config/environment.config.js` loads `.env` and exports a normalized configuration object.
 
-`validateAccessToken`:
-
-1. Reads `AccessToken` from the cookie parser.
-2. Requires `x-device-id`.
-3. Verifies the JWT with `JWT_ACCESS_SECRET`.
-4. Reads `userid` from the payload.
-5. Loads the Mongoose user using `.select("-password")`.
-6. Stores the user on `req.user`.
-7. Calls `next()`.
-
-JWT-specific failures return 401. Missing `x-device-id` currently falls into the middleware's general 500 response instead of a 400/401 response. Access-token middleware logs the raw token to console; this is unsafe and should not be repeated.
-
-### Refresh-Token Flow
-
-`validateRefreshToken`:
-
-1. Reads `RefreshToken` from the cookie.
-2. Verifies it with `JWT_REFRESH_SECRET`.
-3. Reads `userid`.
-4. Loads the user without the password.
-5. Stores the user on `req.user`.
-
-The refresh route then calls `createSession`, which:
-
-1. Reads `x-device-id`.
-2. Generates new access and refresh JWTs.
-3. Stores/replaces the refresh-token session for `(userId, deviceId)`.
-4. Sets both cookies.
-
-The middleware does not currently verify that the refresh token exactly matches the stored `TokenModel.refreshToken`, and it does not validate the device session in the refresh route. This is a gap that should be addressed before production use.
-
-### Logout Flow
-
-1. Access middleware loads `req.user`.
-2. The service reads `x-device-id`.
-3. It finds `(userId, deviceId)`.
-4. If found, it deletes the Token document and clears both cookies.
-5. If missing, it throws `User has no login in this device`.
-
-The access cookie can still be cryptographically valid until expiry if only a logout database operation fails or is bypassed.
-
-### Reset-Password Flow
-
-1. Access middleware authenticates the user.
-2. The controller reads `oldPassword` and `newPassword` from the JSON body.
-3. It looks up the user by `_id` and compares bcrypt hashes.
-4. It rejects an old password that does not match.
-5. It rejects use of the same old/new password.
-6. It bcrypt-hashes the replacement and updates the user.
-
-The route does not apply a Zod/password-strength schema to `newPassword`; only the controller identity check and service bcrypt hashing apply.
-
-## 6. JWT, Cookie, and Session Details
-
-JWT generation is implemented in `src/utils/cookies.utils.js`:
-
-- Access payload: `{ userid, role }`
-- Access secret: `JWT_ACCESS_SECRET`
-- Access lifetime: 15 minutes
-- Refresh payload: `{ userid, role }`
-- Refresh secret: `JWT_REFRESH_SECRET`
-- Refresh lifetime: 7 days
-
-Cookies:
-
-| Cookie | HttpOnly | Secure | SameSite | Max age |
-|---|---|---|---|---|
-| `AccessToken` | true | true only in production | lax | 15 minutes |
-| `RefreshToken` | true | true in production | lax | 7 days |
-
-Browser clients must use credentialed cross-origin requests. The CORS setup has `credentials: true`, and the frontend must also send credentials.
-
-No bearer `Authorization` header is implemented. Authentication is cookie-only in the active auth module.
-
-The `TokenModel` stores:
-
-- `userId`
-- `deviceId`
-- `refreshToken`
-- `expiresAt`
-- `userAgent`
-- `ipAddress`
-- Mongoose timestamps
-
-The `(userId, deviceId)` compound index is unique. `expiresAt` has a MongoDB TTL index, so expired records are removed asynchronously.
-
-The refresh token is currently stored in plaintext in MongoDB with a comment recommending that it be hashed. Treat the database as security-sensitive.
-
-## 7. Validation Contracts
-
-### Active Auth Validation
-
-`src/modules/auth/auth.validation.js` exports:
-
-- `registerValidationsSchema`
-- `loginValidationsSchema`
-
-Registration rules:
-
-- `name`: string, trimmed, 3–100 characters
-- `username`: string, trimmed, 3–30 characters
-- `email`: valid email, trimmed
-- `password`: at least 8 characters and must contain lowercase, uppercase, digit, and one of `@$!%*?&`
-- `phoneNum`: exactly 10 digits
-
-Login rules:
-
-- `email`: valid email
-- `password`: non-empty string
-
-Zod failures are returned by middleware as HTTP 400 with `success: false`, `errors`, and field names. Middleware also performs explicit required-field checks before Zod parsing.
-
-### Legacy Duplicate Validation
-
-`src/validations/user.validation.js` contains a second copy of auth Zod schemas. It validates login password complexity, unlike the active login schema. It is not on the active request path and should not be assumed to be in effect.
-
-## 8. Mongoose Data Model
-
-### User
-
-Fields:
-
-- `name`
-- `username`
-- `email`
-- `password`
-- `role`: `customer`, `seller`, or `admin`
-- `phoneNum`
-- `isActive`
-- `isApproved`
-- timestamps
-
-Behavior:
-
-- Username, email, and phone are unique.
-- Email is lowercased.
-- Registration sets `isActive: true`.
-- Customer and admin accounts are registered as approved; seller accounts are not.
-- The model includes a default `isApproved: false`.
-- The `name.require` spelling is a typo; Mongoose's correct option is `required`. Actual name requirement is enforced by the active Zod middleware rather than guaranteed by the model.
-
-Passwords stored in this collection must be bcrypt hashes, not plaintext.
-
-### Token
-
-One session record per `(userId, deviceId)`. A second login from the same device replaces the refresh token and metadata for that record. A second device creates a separate record.
-
-### Product
-
-Fields:
-
-- `productName`
-- `description`
-- `price`
-- `stock`
-- `category` -> Category
-- `seller` -> User
-- `images[]` -> `{ url, fileId }`
-- `isActive`
-- timestamps
-
-Constraints:
-
-- Product name 3–150 characters.
-- Description 1–5000 characters.
-- Price is non-negative.
-- Stock is a non-negative integer.
-- Category and seller are required ObjectIds.
-- Exactly 1–5 product images are required.
-
-### Category
-
-- `categoryType`, unique and trimmed
-- `description`, default empty string
-- `isApprove`, default true
-- timestamps
-
-### Banner
-
-- `title`
-- `description`
-- `image.url`
-- `image.fileId`
-- `buttonText`, default `"Shop Now"`
-- `buttonLink`, default `"/products"`
-- `status`: `draft` or `published`
-- timestamps
-
-### Header
-
-- `logo.url`
-- `logo.fileId`
-- `navLinks`
-- `authLinks`
-- no timestamps
-
-The legacy header controller treats the header as a singleton and updates the first existing header.
-
-### Wishlist
-
-- `product` -> Product
-- `user` -> User
-- Mongoose option is `{ timestamp: true }`, not `{ timestamps: true }`, so automatic Mongoose timestamps are not enabled as written.
-
-Wishlist functionality is commented out and no wishlist route is mounted.
-
-## 9. Configuration
-
-### Environment Loading
-
-`src/config/environment.config.js` calls `dotenv.config()` and validates:
+Required variables:
 
 - `PORT`
 - `NODE_ENV`
-- `JWT_REFRESH_SECRET`
 - `JWT_ACCESS_SECRET`
+- `JWT_REFRESH_SECRET`
 - `MONGODBURL`
 - `IMAGEKIT_PUBLIC_KEY`
 - `IMAGEKIT_PRIVATE_KEY`
 - `IMAGEKIT_URL_ENDPOINT_URL`
 
-It exports normalized values as `configData`.
+Frontend origin is read directly by `src/app.js` from `FRONTEND_URL`, with a localhost fallback.
 
-`FRONTEND_URL` is read directly in `src/app.js` and is not required; it defaults to `http://localhost:3000`.
+Supabase helper usage additionally looks for `DATABASE_SUPABSE_URL`.
 
-The config module does not include `FRONTEND_URL` in `configData`.
+Configuration rules:
 
-### Required Runtime Shape
+- Never print or log secret values.
+- Keep `.env` out of source control; `.gitignore` ignores `.env*`.
+- Use strong, distinct access and refresh JWT secrets.
+- `secure` cookies should be enabled by production `NODE_ENV`.
+- `MONGODBURL` is the MongoDB URI used by the active Mongoose connection.
 
-Use `.env` values in the local backend directory, but never commit secrets:
+## MongoDB design
 
-```env
-PORT=2222
-NODE_ENV=development
-JWT_ACCESS_SECRET=<strong-random-secret>
-JWT_REFRESH_SECRET=<different-strong-random-secret>
-MONGODBURL=<mongodb-connection-string>
-IMAGEKIT_PUBLIC_KEY=<public-key>
-IMAGEKIT_PRIVATE_KEY=<private-key>
-IMAGEKIT_URL_ENDPOINT_URL=<url-endpoint>
-FRONTEND_URL=http://localhost:3000
-```
+MongoDB connection code is in `src/mongodb/connect.mondoDb.js`. It calls `mongoose.connect(configData.MONGO_URI)`.
 
-Use separate, high-entropy access and refresh secrets in production.
+The application uses Mongoose collections as the domain persistence layer:
 
-### MongoDB
+| Collection/model | Purpose |
+|---|---|
+| `User` | Customers, sellers, and admins |
+| `Token` | Refresh session per user/device |
+| `Product` | Ecommerce product catalog data |
+| `Category` | Product categories and approval state |
+| `Header` | One active homepage header configuration |
+| `Banner` | Homepage marketing banners |
+| `Wishlist` | Customer wishlist links between user and product |
 
-`src/mongodb/connect.mondoDb.js` uses `mongoose.connect(configData.MONGO_URI)`. The filename has an intentional historical misspelling: `mondoDb.js`.
+### User model
 
-### PostgreSQL/Supabase
+Fields:
 
-`src/supabseDb/connect.supabaseDb.js` also has an intentional historical misspelling: `supabseDb.js`.
+- `name`
+- `username`, unique
+- `email`, unique and lowercased
+- `password`, bcrypt hash
+- `phoneNum`, unique ten-digit string
+- `role`: `customer`, `seller`, or `admin`
+- `isActive`: defaults to `false` in the model
+- `isApproved`: defaults to `false`
+- timestamps
 
-It creates a `pg.Pool` with:
+Registration explicitly sets `isActive: true`. Customer and admin registrations set `isApproved: true`; seller registration sets it to `false`.
 
-- `DATABASE_SUPABSE_URL`
-- SSL `rejectUnauthorized: false`
+### Token model
 
-It is not imported by `server.js`, `app.js`, or the auth module. There is no active Supabase/PostgreSQL application flow.
+One session document is intended per `userId + deviceId`.
 
-### Prisma
+Fields include refresh token, expiry, user agent, IP address, and timestamps.
 
-`prisma.config.ts` enables Prisma agent skill syncing for Claude, Cursor, agents, and Devin.
+Indexes:
 
-There is no Prisma schema in the backend tree and no active Prisma client usage in application code.
+- Unique compound index on `{ userId, deviceId }`.
+- TTL index on `expiresAt` for automatic expiration.
 
-## 10. Image and Upload Architecture
+The 7-day refresh-token expiry is also represented in MongoDB. `createSession()` uses an upsert so logging in on the same device replaces that device's refresh session.
 
-The actual upload configuration is `src/config/multer.config.js`.
+### Product model
 
-- Storage: memory
-- Maximum file size: 2 MB
-- Allowed MIME types: JPEG, PNG, WebP
-- Files remain in `req.file` or `req.files` as buffers
-- Nothing is written to `backend/uploads/`
+Products contain name, description, price, stock, category reference, seller reference, 1–5 ImageKit image objects, active state, and timestamps.
 
-ImageKit is initialized in `src/config/imagekit.config.js` from environment variables.
+The schema requires a category and seller ObjectId reference. Image objects contain both a public URL and an ImageKit `fileId`.
 
-Legacy product/header/banner controllers use:
+### Header, banner, category, and wishlist models
 
-- Product folder: `/products`
-- Header folder: `/header`
-- Banner folder: `/banners`
-- Response fields stored in MongoDB: `url` and `fileId`
+- Header stores logo data plus `navLinks` and `authLinks` arrays.
+- Banner stores title, description, image, button fields, status, and timestamps.
+- Category stores unique category type, description, and approval state.
+- Wishlist stores product and user ObjectIds.
 
-The legacy delete controller is incomplete and references undeclared `Product` and `imagekitConfig` symbols.
+## Primary authentication module
 
-## 11. Legacy Route and Controller Layer
+The active auth implementation is:
 
-`src/routes/post.routes.js` defines routes for:
+- `src/modules/auth/auth.routes.js`
+- `src/modules/auth/auth.controller.js`
+- `src/modules/auth/auth.service.js`
+- `src/modules/auth/auth.validation.js`
+- `src/modules/auth/auth.constants.js`
 
-- `/user/me`
-- admin seller/category approval
-- admin seller/customer/category listing and creation
-- seller product creation
-- public seller/category/product reads
-- seller product update
-- admin header/banner creation
-- public header/banner reads
+This module follows a route -> middleware -> controller -> service -> model/utilities flow.
 
-The router is currently not mounted by `src/app.js`, so these handlers are not part of the running API. It should be treated as dormant/in-progress code.
+### Auth design principles
 
-The legacy route file also has a structural bug: `module.exports = apiRoutes` appears before the remaining route registrations in the file. Even though JavaScript executes later statements on the exported Router object, code organization and the export position are misleading. The legacy route table should be repaired before it is remounted.
+The auth module uses a **modular, layered architecture**:
 
-### Legacy Middleware and Authorization
+- **Separation of concerns:** routes define endpoints, middleware validates/authenticates, controllers coordinate HTTP responses, services implement business logic, and Mongoose models own persistence.
+- **Single responsibility:** registration, login, session replacement, logout, password reset, and token generation are separate functions.
+- **Feature encapsulation:** auth constants, validation, routes, controllers, and services are kept in `modules/auth`.
+- **Middleware composition:** reusable validation and authentication middleware runs before handlers.
+- **Schema validation at the boundary:** Zod validates JSON input before data reaches the service.
+- **Defense in depth:** Zod and Mongoose constraints both enforce shape/data, bcrypt protects passwords, JWT middleware verifies tokens, and role middleware authorizes privileged operations.
+- **Least privilege and explicit role assignment:** server code assigns `customer`, `seller`, or `admin`; role is not accepted directly from registration input.
+- **Role-based access control (RBAC):** `requireAdmin` and `checkRole` restrict controllers to permitted roles.
+- **HttpOnly cookie-based sessions:** bearer tokens are not returned in auth success bodies; access/refresh tokens are stored in cookies.
+- **Session tracking:** refresh sessions are tied to a user and random device ID.
+- **Safe password handling:** plain passwords are never stored, and password fields are removed before auth responses.
 
-`checkRole` accepts only roles `admin` or `seller`. It is coarse middleware.
+These principles are more precise than simply calling the module MVC: it is a small modular/feature-oriented monolith with MVC-like and service-layer concepts.
 
-Exact authorization must still be implemented in the controller:
+### Auth validation
 
-- Admin operations check `req.user.role === "admin"`.
-- Seller operations check `req.user.role === "seller"`.
-- Product update additionally compares `product.seller` with `seller._id`.
+Registration Zod rules:
 
-This is defense in depth, but the legacy public mount remains disabled.
+- `name`: trimmed string, 3–100 characters.
+- `username`: trimmed string, 3–30 characters.
+- `email`: trimmed valid email.
+- `password`: at least 8 characters with lowercase, uppercase, digit, and special character `@$!%*?&`.
+- `phoneNum`: exactly ten digits.
 
-### Legacy Gaps
+Login Zod rules require a valid email and a non-empty password. Complexity is not rechecked during login.
 
-Be careful of these known implementation problems:
+Auth middleware also rejects missing/non-object bodies and produces field-level Zod issue messages. Validated data is copied to `req.data`.
 
-- The public `/api/auth/register/Admin` route creates an admin account; no shared secret or admin bootstrap protection exists.
-- Seller registration creates a session despite the seller not being approved.
-- Product/seller approval checks do not protect seller product creation in the active app because legacy routes are unmounted.
-- There is no active `getMe`, forget-password, wishlist, or public product route.
-- Legacy `src/controllers/auth.controller.js` contains an incomplete forget-password implementation and references an undefined `user` variable.
-- Legacy route `/auth/forget-password` is commented out.
-- Legacy product deletion route is commented out.
-- Legacy product delete uses undeclared `Product` and `imagekitConfig` identifiers.
-- Legacy product/public controllers contain misspelled `products.lenth === 0`; JavaScript returns `undefined`, so the intended empty-result branch does not execute.
-- Legacy `getProduct` checks array-like `.lenth` after `findById`, which can never detect a missing document correctly.
-- Legacy public product queries do not filter `isActive`.
-- Legacy category/seller listing checks may be ineffective because `find()` returns arrays, even when empty.
-- Legacy category approval dereferences `category.isApprove` without a missing-category null check.
-- Legacy product update rejects `0` for price or stock because it uses truthiness for required fields.
-- Legacy seller approval has an incorrect `findByIdAndUpdate` call in one branch that passes a user document instead of the ObjectId.
-- Legacy wishlist schema and controller logic are incomplete.
-- Legacy banner lookup checks `if (!banner)` even though Mongoose `find()` returns an array.
-- Legacy header lookup sorts on `createdAt`, but the Header model has no timestamps.
-- Legacy response shapes and statuses are inconsistent.
-- Legacy errors are commonly logged locally instead of centralized through Express middleware.
-- Legacy tests are absent.
+`src/validations/user.validation.js` is a duplicate legacy auth schema with a stricter login password rule. It is not imported by the active auth router.
 
-## 12. Package and Test State
+### Auth routes
 
-`package.json` is CommonJS:
+Active mount: `POST /api/auth/*`
 
-```json
-"type": "commonjs"
-```
+| Method | Path | Middleware/operation |
+|---|---|---|
+| `POST` | `/api/auth/register` | Zod registration validation; creates customer |
+| `POST` | `/api/auth/register/seller` | Zod registration validation; creates unapproved seller |
+| `POST` | `/api/auth/register/admin` | Access JWT -> admin role -> Zod; creates admin |
+| `POST` | `/api/auth/login` | Zod login validation |
+| `POST` | `/api/auth/logout` | Access JWT |
+| `POST` | `/api/auth/gen-new-access-token` | Refresh JWT |
+| `POST` | `/api/auth/reset-password` | Access JWT; verifies old password, then sets new password |
 
-Scripts:
+No email, OTP, or external password-reset workflow is implemented by this module.
 
-- `npm run dev`: `nodemon server.js`
-- `npm test`: deliberately exits with `Error: no test specified`
+### Registration flow
 
-Relevant dependencies include Express, Mongoose, bcrypt, JSON Web Token, cookie-parser, CORS, Zod, Multer, ImageKit, Prisma packages, and `pg`.
+1. Validation middleware checks and parses the body.
+2. The controller chooses the role and approval state.
+3. `registerAccount()` checks existing email and phone uniqueness.
+4. Password is bcrypt-hashed with 12 salt rounds.
+5. A Mongoose `User` document is created.
+6. Password is removed from the returned plain object.
+7. `ensureDeviceIdCookie()` reads or creates a UUID device ID.
+8. `createSession()` creates a JWT pair and database session.
 
-No backend test framework or test suite is currently configured.
+Customer: `role = customer`, `isApproved = true`.
 
-## 13. Response Conventions
+Seller: `role = seller`, `isApproved = false`.
 
-Auth controllers return JSON objects like:
+Admin: `role = admin`, `isApproved = true`, but route access requires an existing admin access token.
+
+### Login flow
+
+1. Zod login middleware validates email/password shape.
+2. `loginAccount()` finds the user by email.
+3. bcrypt compares the supplied password with the stored hash.
+4. Password is removed from the returned plain object.
+5. Device ID is ensured.
+6. `createSession()` creates/replaces the refresh session and sets cookies.
+
+The login response includes success, message, and role. It does not return tokens.
+
+### Access and refresh tokens
+
+`src/utils/cookies.utils.js` owns JWT creation and cookie operations.
+
+Access token:
+
+- Signed with `JWT_ACCESS_SECRET`.
+- 15-minute expiry.
+- Stored in `AccessToken` HttpOnly cookie.
+- `sameSite: lax`.
+- `secure` in production.
+
+Refresh token:
+
+- Signed with `JWT_REFRESH_SECRET`.
+- 7-day expiry.
+- Stored in `RefreshToken` HttpOnly cookie.
+- `sameSite: lax`.
+- `secure` in production.
+
+Device ID:
+
+- UUID random value.
+- Stored in `deviceId` HttpOnly cookie.
+- `sameSite: strict`.
+- Cookie path: `/api/auth`.
+- 365-day max age.
+- Used to uniquely identify a session and upsert `Token`.
+
+JWT payload contains `userid` and `role`. Middleware loads the current Mongoose user from `userid`, and returns a password-free user at `req.user`.
+
+### Access-token middleware
+
+`validateAccessToken`:
+
+1. Reads `AccessToken` cookie.
+2. Verifies it with `JWT_ACCESS_SECRET`.
+3. Requires `userid` in the payload.
+4. Loads the user and excludes password.
+5. Attaches it to `req.user`.
+6. Calls `next()`.
+
+Missing/invalid/expired tokens return `401`. Database and unexpected errors return `500`.
+
+### Refresh-token middleware
+
+`validateRefreshToken`:
+
+1. Reads `RefreshToken`.
+2. Verifies it with `JWT_REFRESH_SECRET`.
+3. Loads the user by payload `userid`.
+4. Attaches password-free user data to `req.user`.
+
+The refresh route calls `createSession()`, which currently generates a new access token and a new refresh token and replaces the MongoDB session for the current device.
+
+The refresh middleware does not check that the refresh token matches the `Token` collection. That database session check is not currently implemented.
+
+### Role middleware
+
+`requireAdmin` allows only `req.user.role === "admin"` and is used for admin registration.
+
+`checkRole` allows `admin` or `seller`. It is a legacy broad check: individual controllers also perform their own role checks.
+
+### Logout flow
+
+`validateAccessToken` loads `req.user`, then `logoutAccount()`:
+
+1. Reads `deviceId` from the cookie.
+2. Finds `{ userId: user._id, deviceId }`.
+3. Deletes that session document.
+4. Clears access, refresh, and device cookies.
+5. Returns success.
+
+Logout does not support clearing every session across all devices; it only clears the device session.
+
+### Password reset flow
+
+`POST /api/auth/reset-password` requires an access token.
+
+1. Controller reads `oldPassword` and `newPassword` from `req.body`.
+2. `compaireOldAndUserPassword()` compares old password with the stored bcrypt hash.
+3. It rejects matching old/new passwords.
+4. `setNewPassword()` hashes the new password and updates the user.
+
+There is no Zod validation in this route and no revalidation of the new password's complexity inside the route.
+
+## Access and session data contract
+
+Auth success responses generally use:
 
 ```json
 {
   "success": true,
-  "message": "Login successful"
+  "message": "..."
 }
 ```
 
-Validation failures use:
+Registration additionally includes `role`. Login additionally includes `role`. Tokens are delivered through HttpOnly cookies, not JSON.
+
+Common error shape:
 
 ```json
 {
   "success": false,
-  "messsage": "This is not a valid data",
-  "errors": [
-    {
-      "field": "email",
-      "message": "Invalid email address"
-    }
-  ]
+  "message": "...",
+  "error": "..."
 }
 ```
 
-There is a typo: registration middleware returns `messsage`; login middleware returns `message`.
+Validation errors include `errors: [{ field, message }]`.
 
-Controller success/error field names are not globally standardized. New work should choose a consistent shape and update frontend integration and this guide, rather than assuming every endpoint follows one contract.
+## Image upload design
 
-## 14. Frontend Integration Requirements
+`src/config/multer.config.js` defines Multer memory-storage upload behavior:
 
-When calling active auth routes:
+- Maximum 2 MB.
+- Allowed MIME types: JPEG, PNG, WebP.
+- File available as `req.file` or `req.files[].buffer`.
 
-- Send JSON fields exactly as expected:
-  - Registration: `name`, `username`, `email`, `password`, `phoneNum`
-  - Login: `email`, `password`
-  - Reset: `oldPassword`, `newPassword`
-- Send `x-device-id` on register, seller register, admin register, login, logout, refresh, and any new authenticated request that uses session middleware.
-- Send cross-origin browser requests with credentials enabled.
-- Do not read access or refresh tokens from JSON; the server sets HttpOnly cookies.
-- Account for the exact `/register/Admin` capitalized path.
-- Handle 400 validation failures and 401/403/500 service failures.
+`src/config/imagekit.config.js` constructs an ImageKit client from environment variables.
 
-Do not send or log passwords or JWT secrets.
+Expected upload usage:
 
-## 15. Security and Production Concerns
+- Product images upload to `/products`, maximum array count five.
+- Header logo uploads to `/header`.
+- Banner image uploads to `/banners`.
 
-Before production:
+The process uploads the memory buffer directly and stores ImageKit `url` and `fileId` in MongoDB.
 
-1. Remove public admin registration or require server-issued bootstrap/admin credentials.
-2. Use separate high-entropy JWT secrets and a secret manager.
-3. Require and validate `x-device-id` consistently, returning a 400/401 rather than 500.
-4. Verify refresh tokens against `TokenModel.refreshToken` and the exact device.
-5. Hash stored refresh tokens rather than storing plaintext.
-6. Remove raw JWT logging and password/debug logging.
-7. Apply reset-password Zod validation and enforce the same strength policy.
-8. Restrict CORS to explicit trusted frontend origins.
-9. Use HTTPS and appropriately secure cookie settings.
-10. Add centralized error handling.
-11. Await MongoDB connection before opening the HTTP listener.
-12. Stop accepting requests if database connection fails.
-13. Add rate limiting for registration/login/refresh/reset/password attempts.
-14. Add account lockout or progressive delay as needed.
-15. Re-evaluate whether seller approval blocks login, selling, or product creation.
-16. Mount and repair legacy routes only after focused testing and authorization review.
-17. Standardize HTTP status codes and response shapes.
-18. Add automated tests for auth, authorization, session replacement, logout, and token expiry.
+The legacy delete-product code attempts to delete ImageKit files, but that code is incomplete and not mounted.
 
-## 16. Change Guidelines for AI/Copilot
+## Legacy and inactive ecommerce routes
 
-When modifying this backend:
+`src/routes/post.routes.js` defines the following route intent. It is not mounted in `src/app.js`.
 
-- Preserve CommonJS syntax and `"type": "commonjs"`.
-- Inspect `src/app.js` before assuming a route is active.
-- Update `src/app.js` only when intentionally mounting a new route.
-- Update the route table in this guide for any route or request contract change.
-- Follow the existing auth module pattern: route -> validation/auth middleware -> controller -> service -> model/util.
-- Keep account rules in the auth service and HTTP/status rules in the controller.
-- Never return password hashes or refresh/access JWT strings in JSON.
-- Use `req.user` only after access/refresh middleware has attached it.
-- Require exact role checks in each protected domain operation; `checkRole` alone is not sufficient.
-- Require ownership checks for seller-owned resources.
-- Use `null`/existence checks before dereferencing Mongoose documents.
-- Use `length` correctly and never `.lenth`.
-- Validate numeric zero values explicitly instead of truthiness checks.
-- Keep multipart field names synchronized with frontend and Multer:
-  - product: `images`
-  - header: `logo`
-  - banner: `image`
-- Keep ImageKit `url` and `fileId` together; if a record update/deletion removes an image, clean up the external ImageKit file as part of a reviewed transaction strategy.
-- Do not expose or hard-code environment secrets.
-- Do not treat legacy code as active merely because it is exported.
-- If adding a feature already represented as a Mongoose model, first decide whether it belongs in a route and controller, and then implement it end to end.
-- This backend has no configured test suite. Run the smallest relevant verification available, and add focused tests if test tooling is introduced.
+Authentication/user:
+
+- `GET /api/user/me`, access token required.
+- Password forget route is commented out.
+
+Admin:
+
+- `POST /api/admin/sellers/:id/approval`
+- `POST /api/admin/category/:id/approval`
+- `GET /api/admin/get-sellers`
+- `GET /api/admin/get-users`
+- `POST /api/admin/generate-category`
+- `POST /api/admin/generate-header`
+- `POST /api/admin/generate-banner`
+
+Seller:
+
+- `POST /api/seller/upload-product`
+- `PATCH /api/product/:id/update-details`
+- Seller routes require access token and `checkRole`.
+
+Public product/homepage:
+
+- `GET /api/seller/:id/products`
+- `GET /api/category/:id/products`
+- `GET /api/product/:id`
+- `GET /api/header`
+- `GET /api/banner`
+
+Because `post.routes.js` routes are inactive, these route paths should not be documented as live API behavior until `app.use("/api", apiRoutes)` is enabled and code issues are addressed.
+
+## Legacy controller behavior
+
+`src/controllers/` is not the auth module used by `/api/auth`.
+
+- `auth.controller.js` contains `getMe` and an incomplete forget-password implementation.
+- `admin.controller.js` manages seller approval, customer/seller listings, categories, and category approval.
+- `seller.controller.js` creates products and updates product fields after verifying ownership.
+- `product.controller.js` queries product lists/details and contains incomplete wishlist/delete implementations.
+- `createHomepage.controller.js` creates or updates the header and creates banners.
+- `getHomePage.controller.js` returns header and published banners.
+
+The controllers mix HTTP concerns and persistence queries; they do not use a dedicated service layer like the auth module.
+
+## Current database integrations
+
+### MongoDB
+
+This is the active and primary database. Mongoose models use it for all domain entities.
+
+### Supabase/PostgreSQL
+
+`src/supabseDb/connect.supabaseDb.js` creates a `pg.Pool` from `DATABASE_SUPABSE_URL`, exports a raw query helper and test function. It is not imported by `src/app.js` or used by any Mongoose model/controller. Do not describe Supabase as the active user/product store.
+
+### Prisma
+
+`prisma.config.ts` configures Prisma agent skills only. The project has no visible Prisma schema or generated Prisma usage. `@prisma/client` is installed but no active application code imports it.
+
+## Error handling conventions
+
+Most functions use local `try/catch` blocks and directly return JSON.
+
+Typical status choices:
+
+- `400`: invalid input or operation failure.
+- `401`: missing/invalid/expired JWT or refresh token.
+- `403`: authenticated but insufficient role/ownership.
+- `404`: missing entity.
+- `500`: unexpected server/database failure.
+
+There is no global Express error-handling middleware. Route and controller code is responsible for catching expected and unexpected errors.
+
+`src/utils/errors.utils.js` is only a console/error logging helper.
+
+## Known implementation caveats
+
+Treat these as facts, not as desired behavior:
+
+- `src/app.js` does not mount `post.routes.js`, so its endpoints are inactive.
+- The auth module and legacy auth/user validation/controller implementations are duplicated.
+- The access and refresh middleware return `500` for database or unexpected failures.
+- `server.js` does not await MongoDB connection before listening.
+- The `validateRefreshToken` middleware does not verify that the refresh JWT matches a stored `Token` document.
+- `setNewPassword` and registration safely return plain objects, but password reset does not enforce Zod complexity.
+- Admin/seller controller code can repeat authorization checks even when middleware already checks role.
+- Several legacy routes/controllers contain typos such bugs as `products.lenth` instead of `products.length`.
+- One legacy admin update calls `findByIdAndUpdate(sellerUser, ...)` instead of `findByIdAndUpdate(sellerUser._id, ...)`.
+- The forget-password controller references `user._id` without defining `user` and is explicitly incomplete.
+- The delete-product controller references `Product` and `imagekitConfig` but does not import or define them correctly.
+- The wishlist implementation is commented out.
+- Banner `getBanner()` checks `if (!banner)`, but an empty Mongoose result is `[]`, so an empty list should be handled by length rather than truthiness.
+- Header update does not delete or replace the previous ImageKit logo file before replacing it.
+- Category and many response fields use inconsistent status codes and naming.
+- `prisma.config.ts`, Supabase, Prisma, and legacy validation files are not the current MongoDB auth implementation.
+
+## Safe modification guidance
+
+### Before changing auth
+
+- Modify `src/modules/auth/*`, not `src/controllers/auth.controller.js`, unless the request explicitly targets legacy routes.
+- Keep route paths under `/api/auth`.
+- Preserve password hashing and password removal behavior.
+- Keep access/refresh secrets separate.
+- Keep `userid` and `role` JWT payload names because middleware reads `decoded.userid`.
+- Keep `req.data` for Zod-validated registration/login bodies.
+- Keep `req.user` password-free for authenticated requests.
+- Preserve the unique `{ userId, deviceId }` session behavior unless intentionally redesigning sessions.
+- Do not accept role or approval fields from public registration input.
+- Do not log access, refresh, or device tokens.
+
+### Before adding ecommerce routes
+
+- Decide whether to repair and mount `src/routes/post.routes.js` or create a newer module structure.
+- Mount it deliberately in `src/app.js`, for example `/api` after auth, and verify middleware order.
+- Reuse `validateAccessToken` and role middleware.
+- Validate request bodies with Zod or existing schema patterns.
+- Preserve seller ownership checks for updates and deletes.
+- Verify category ObjectIds and seller ObjectIds through Mongoose or explicit validation.
+- Upload image files through the memory-storage Multer middleware, then ImageKit.
+- Store ImageKit `fileId` values so future deletion is possible.
+- Test routes that become active; a route table should not be mounted simply for completeness.
+
+### Before changing models
+
+- Review both schema constraints and API assumptions.
+- Avoid changing field names used by existing controllers.
+- Use Mongoose refs consistently.
+- Preserve password and token session indexes.
+- Add migrations or backfill logic if changing stored field names or enum values.
+- Keep passwords hashed and never return them in responses.
+
+## Verified supplemental backend map
+
+The following section is an additional, line-by-line snapshot of code that is active or absent in the current checkout. It should be read together with the sections above; if a statement below is more specific, use the supplemental statement for the current implementation.
+
+### Complete file responsibility map
+
+- `server.js`: process entry point. It loads the environment first, imports the Express app, starts the MongoDB connection, and calls `app.listen`.
+- `src/app.js`: creates the Express app and mounts only:
+  - `/api/auth` -> auth feature router.
+  - `/api/header` -> header feature router.
+  - The legacy `/api` route mount is commented out.
+- `src/config/environment.config.js`: calls `dotenv.config()`, validates required environment variables, and exports `PORT`, `NODE_ENV`, JWT secrets, MongoDB URI, and ImageKit credentials.
+- `src/config/imagekit.config.js`: constructs the shared ImageKit SDK client.
+- `src/config/multer.config.js`: configures 2 MB memory uploads and JPEG/PNG/WebP filtering. It also exports `deleteImage(fileId)`.
+- `src/mongodb/connect.mondoDb.js`: calls `mongoose.connect()` and logs success or failure.
+- `src/supabseDb/connect.supabaseDb.js`: creates a PostgreSQL pool for `DATABASE_SUPABSE_URL`, but is not imported or mounted by active application code.
+- `src/utils/cookies.utils.js`: signs JWTs and sets/clears HttpOnly cookies.
+- `src/utils/password.utils.js`: bcrypt hash and compare helpers.
+- `src/utils/errors.utils.js`: logs caught errors; it is a utility, not a global Express error handler.
+- `src/middleware/auth.middleware.js`: Zod boundary middleware plus access/refresh authentication middleware.
+- `src/middleware/role.middleware.js`: `requireAdmin` and the legacy `checkRole` admin/seller guard.
+- `src/middleware/multer.middleware.js`: currently empty.
+- `src/validations/user.validation.js`: duplicate legacy Zod auth schemas; not used by active auth routes.
+
+### Package and tooling behavior
+
+`package.json` declares CommonJS Node code:
+
+- `npm run dev` runs `nodemon server.js`.
+- `npm test` is still a placeholder and exits with an error.
+- Postinstall runs `prisma skills sync || exit 0`; this only asks Prisma tooling to synchronize agent skills and does not start or configure a Prisma database.
+- The backend has no Prisma schema or Prisma application import.
+- `@prisma/client`, `prisma`, `pg`, and Supabase PostgreSQL code are dependencies/helpers, but active persistence is Mongoose/MongoDB.
+
+### Active header module
+
+The second active feature router is `src/modules/header/header.routes.js`, mounted at `/api/header`:
+
+| Method | Path | Middleware/handler |
+|---|---|---|
+| `POST` | `/api/header` | access JWT -> admin RBAC -> Multer single `logo` upload -> Zod validation -> create/update service |
+| `GET` | `/api/header` | public header lookup |
+
+Header design:
+
+1. `validateAccessToken` verifies `AccessToken` and loads a password-free `req.user`.
+2. `requireAdmin` permits only `req.user.role === "admin"`.
+3. `uploadImgMulter.single("logo")` receives the logo in memory and applies the shared size/MIME rules.
+4. `headerValidationMiddleware` requires `searchPlaceholder`, `registerLabel`, `navLinks`, and `authLinks`, then validates them with Zod.
+5. `headerCreateService` currently calls `HeaderModel.findOneAndUpdate({}, data, { new: true, upsert: true })`.
+6. `headerGetService` calls `HeaderModel.findOne({})`.
+
+Header Zod rules:
+
+- `searchPlaceholder`: trimmed string, 1–50 characters, default `"Search products..."`.
+- `registerLabel`: trimmed string, 1–20 characters, default `"Register"`.
+- `navLinks`: array of 2–5 objects.
+- Each nav link requires a label, internal path, integer non-negative order, and boolean `isVisible`.
+- `authLinks`: exactly three objects.
+- Auth keys must be exactly `login`, `registerCustomer`, and `registerSeller`, with no duplicate keys.
+- Internal paths must begin with `/` and must not begin with `//`.
+
+The `Header` Mongoose schema reinforces these constraints and stores a singleton key (`"main"`), logo URL/file ID, search placeholder, nav links, register label, and auth links.
+
+Current header implementation caveats:
+
+- The route accepts a logo file, but `headerCreateService` does not upload `req.file` or store `logo.url`/`logo.fileId`.
+- Therefore, use the legacy homepage header controller or fix the header module before expecting logo replacement in this active route.
+- `headerValidationMiddleware` is synchronous from the caller's perspective but throws plain `Error` instances for missing/invalid data instead of returning a consistent JSON response. Express 5 will forward thrown errors, but no global error middleware formats it.
+- Multipart fields for `navLinks` and `authLinks` are commonly submitted as JSON strings. The active middleware currently passes these values directly to Zod, so request parsing and Zod coercion must be handled deliberately before upload clients call this route.
+- The service updates the first matching header document but the schema has a singleton key. `singletonKey` should be used in future updates to make single-document intent explicit.
+- The controller declares `role = req.user.role` but does not use it because the route already protects the operation.
+
+### Exact auth request flow
+
+For registration:
+
+```text
+POST /api/auth/register or /register/seller
+  -> validateRegisterMiddleware
+  -> registerUser/registerSeller controller
+  -> registerAccount
+  -> uniqueness queries
+  -> bcrypt hash
+  -> User.create
+  -> ensureDeviceIdCookie
+  -> createSession
+  -> set AccessToken, RefreshToken, deviceId cookies
+```
+
+For login:
+
+```text
+POST /api/auth/login
+  -> validateLoginMiddleware
+  -> login controller
+  -> loginAccount
+  -> User.findOne(email)
+  -> bcrypt.compare
+  -> ensureDeviceIdCookie
+  -> createSession
+  -> set HttpOnly cookies
+```
+
+For protected requests:
+
+```text
+cookie AccessToken
+  -> validateAccessToken
+  -> jwt.verify(JWT_ACCESS_SECRET)
+  -> user lookup with "-password"
+  -> req.user
+  -> next()
+```
+
+For refresh:
+
+```text
+cookie RefreshToken
+  -> validateRefreshToken
+  -> jwt.verify(JWT_REFRESH_SECRET)
+  -> user lookup with "-password"
+  -> req.user
+  -> createSession
+  -> replace both JWT cookies and upsert MongoDB Token
+```
+
+For logout:
+
+```text
+cookie AccessToken + deviceId
+  -> validateAccessToken
+  -> logoutAccount
+  -> delete Token matching userId/deviceId
+  -> clear AccessToken, RefreshToken, and deviceId cookies
+```
+
+For password reset:
+
+```text
+cookie AccessToken
+  -> validateAccessToken
+  -> resetPassword
+  -> read oldPassword/newPassword from req.body
+  -> compare old password
+  -> reject equal old/new passwords
+  -> bcrypt hash new password
+  -> findByIdAndUpdate
+```
+
+### Auth implementation-specific details
+
+- `loginAccount` throws `AUTH_MESSAGES.USER_NOT_EXIT`, but that constant is not declared in `auth.constants.js`; JavaScript resolves an undefined message, so the not-found login branch should be corrected to a declared constant before relying on that response text.
+- The access middleware contains `console.log("Access token : ", accessToken)`. This exposes a bearer secret in server logs and should be removed; never add token logging elsewhere.
+- The password reset controller logs the old-password comparison and the hash; remove these logs and avoid logging password-derived values.
+- `setNewPassword` logs the generated bcrypt hash.
+- The access middleware logs middleware start/end markers and catches JWT errors while also converting all database/errors to `500`.
+- Admin registration is protected as access-token + `requireAdmin`, not public registration.
+- Public seller registration creates `isApproved: false`; approval is a separate legacy admin operation.
+- Public customer registration creates `isActive: true` and `isApproved: true`.
+- Registration and login strip `password` from plain Mongoose objects before controllers return/sessions receive the user.
+- Device IDs are random UUIDs and are scoped to the `/api/auth` cookie path.
+- The 365-day device cookie may live beyond the 7-day refresh token/session TTL.
+- Refresh middleware verifies the JWT signature and user existence but does not compare it against the stored `Token.refreshToken`.
+- Logout deletes only the current `{ userId, deviceId }` record.
+- Password reset has no Zod complexity validation and currently accepts a weak `newPassword` as long as it differs from the old password.
+- `oldPassword == newPassword` uses loose string equality; use strict equality unless data coercion is explicitly intended.
+- Seller approval and legacy admin controllers can expose password hashes because they sometimes return Mongoose seller/user documents without selecting/removing `password`.
+
+### Mongoose model and relationship summary
+
+- `User` 1:N refresh `Token` via `userId`.
+- `Seller User` 1:N `Product` via `Product.seller`.
+- `Category` 1:N `Product` via `Product.category`.
+- `User`/`Product` form wishlist records through `Wishlist.user` and `Wishlist.product`; wishlist API logic is unfinished.
+- `Header` is conceptually singleton; `singletonKey` is `"main"` and unique.
+- `Banner` is independent of header and has `draft`/`published` status.
+- `Product.images` is an array of `{ url, fileId }`, minimum 1 and maximum 5.
+- `Token` has a unique compound index and TTL deletion.
+- The model field `require` is misspelled in several places (`require: true` instead of `required: true`) in legacy schemas; Mongoose may ignore this and allow missing values. Do not rely on those misspellings as validation.
+
+### Legacy `/api` code: known but inactive
+
+`src/routes/post.routes.js` and `src/controllers/*` are code for the ecommerce/admin/seller surface, but `src/app.js` comments out `app.use("/api", apiRoutes)`. The following are therefore not active HTTP endpoints in the current app:
+
+- User: `GET /api/user/me`, incomplete forget-password route.
+- Admin: seller approval, category approval, seller/customer listing, category creation, legacy header creation, legacy banner creation.
+- Seller: product creation, product detail update.
+- Public: product by seller/category, product by ID, header, banners.
+
+Legacy router caveats:
+
+- `module.exports = apiRoutes` occurs before several later route registrations in `post.routes.js`; while the shared Router object still receives later registrations, keep route declarations in the intended order and avoid inserting export/require patterns mid-file.
+- `checkRole` permits either seller or admin, even for endpoints that then add stricter admin/seller checks.
+- Admin listing and approval code can return password-bearing documents.
+- Seller approval uses `findByIdAndUpdate(sellerUser, ...)` in the unapproved branch; pass `sellerUser._id` consistently.
+- The product delete controller references undeclared `Product` and `imagekitConfig` and is not exported for use by the active app.
+- Product list handlers contain `products.lenth === 0` instead of `products.length === 0`.
+- `getProduct` checks `products.lenth` instead of handling `null`.
+- Wishlist is commented and incomplete.
+- Legacy forget-password references an undefined `user` and is not a secure reset flow.
+- Legacy homepage header update does not delete the old ImageKit logo before replacing it.
+- Banner lookup checks the array truthiness rather than `banner.length === 0`.
+- Legacy category code has no try/catch around some category lookup/update paths and can dereference a missing category.
+- Legacy seller product creation does not enforce seller approval and does not validate category existence in one place.
+
+### Safe request testing checklist
+
+Before changing auth or adding routes, verify:
+
+1. `.env` contains every required variable listed above.
+2. MongoDB is reachable before expecting auth sessions.
+3. CORS origin matches `FRONTEND_URL`.
+4. Auth requests send and retain HttpOnly cookies.
+5. Registration and login clients send JSON, not multipart data.
+6. Admin registration uses an existing admin's access cookie.
+7. Device ID remains stable across login/logout/refresh for the same browser/device.
+8. Protected routes read `req.user`, not the JWT payload directly.
+9. Uploaded files satisfy MIME type and 2 MB limits.
+10. Legacy route changes are mounted only after fixing and testing their middleware/controller dependencies.
+
+### Recommended extension pattern
+
+For new backend features, prefer a feature-oriented structure matching `src/modules/auth` and `src/modules/header`:
+
+- `feature.routes.js`: Express route composition and middleware order.
+- `feature.middleware.js`: request/auth boundary behavior.
+- `feature.validation.js`: Zod schemas.
+- `feature.controller.js`: HTTP parsing and response mapping.
+- `feature.service.js`: domain/business operations.
+- Shared `model/*.js`: only Mongoose persistence definitions.
+- Shared `middleware/*.js`: cross-feature authentication/RBAC.
+- Shared `utils/*.js`: cookies, password hashing, and common helpers.
+
+Do not create Prisma/Supabase/MongoDB parallel implementations unless the persistence model is intentionally migrated across the whole application. For auth changes, keep MongoDB Mongoose and the existing JWT/cookie/device-session contract until a deliberate session redesign is approved.

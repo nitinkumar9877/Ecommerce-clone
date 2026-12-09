@@ -5,7 +5,7 @@ const { sellerApprovedFromAdmin, getAllsellers, getAllUsers, generateNewCategory
 const { validateAccessToken } = require("../middleware/auth.middleware.js");
 const { checkRole } = require("../middleware/role.middleware.js");
 const { createProduct, updateProductDetails } = require("../controllers/seller.controller.js");
-const uploadImgMulter = require("../config/multer.config.js");
+const { uploadImgMulter } = require("../config/multer.config.js");
 const { allProductsBySellerId, allProductsByCategoryId, getProduct } = require("../controllers/product.controller.js");
 const { createHeader, createBanner } = require("../controllers/createHomepage.controller.js");
 const { getHeader, getBanner } = require("../controllers/getHomePage.controller.js");

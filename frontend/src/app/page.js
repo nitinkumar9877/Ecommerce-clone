@@ -1,11 +1,14 @@
-import React from 'react'
+import HeaderDisplay from '@/components/header/header-display';
 
 const Home = () => {
-  return (
-    <div>
-      This is the home page
-    </div>
-  )
+    return (
+        <>
+            <HeaderDisplay />
+            <main>
+                <h1>This is the home page</h1>
+            </main>
+        </>
+    );
 }
 
-export default Home
+export default Home;

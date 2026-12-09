@@ -17,7 +17,6 @@ const requireAdmin = (req, res, next) => {
             message: "Only administrators can create admin accounts"
         });
     }
-
     next();
 };
 
