@@ -1,0 +1,18 @@
+"use client"
+import BannerEditor from '@/components/admin/banner/banner-editor';
+import { useEffect } from 'react';
+import { authAPIs } from '@/services/auth.services';
+import { useRouter } from 'next/navigation';
+export default function NewBannerPage() {
+    const router = useRouter();
+    useEffect(() => {
+        const checkAuth = async () => {
+            await authAPIs.refreshToken()
+        }
+        checkAuth().catch((error) => {
+            console.error('Error refreshing token:', error);
+            router.push('/login');
+        });
+    }, [router]);
+    return <BannerEditor />;
+}

@@ -1,5 +1,5 @@
 'use client'
-import HeaderManager from '@/components/header/header-manager';
+import HeaderManager from '@/components/admin/header/header-manager';
 export default function HeaderDashboardPage() {
     return <HeaderManager />;
 }
