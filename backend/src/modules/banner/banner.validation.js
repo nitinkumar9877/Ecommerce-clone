@@ -1,17 +1,12 @@
 const { z } = require("zod");
-const urlRegex = /^(https?|ftp):\/\/[^\s/$.?#].[^\s]*$/i;
-const titleSchema = z.string().min(1, "Title is required").trim();
-const descriptionSchema = z.string().min(1, "Description is required").trim();
-const buttonTextSchema = z.string().optional().trim();
-const buttonLinkSchema = z.string().regex(urlRegex, "Invalid URL format").optional().trim();
-const statusSchema = z.enum(["draft", "published"]).optional();
+const internalPath = /^\/(?!\/)[\w/-]*$/;
 
 const bannerValidationSchema = z.object({
-    title: titleSchema,
-    description: descriptionSchema,
-    buttonText: buttonTextSchema,
-    buttonLink: buttonLinkSchema,
-    status: statusSchema,
+    title: z.string().trim().min(1, "Title is required"),
+    description: z.string().trim().min(1, "Description is required"),
+    buttonText: z.string().trim().min(1).optional().default("Shop Now"),
+    buttonLink: z.string().trim().regex(internalPath, "Button link must be an internal path").optional().default("/products"),
+    status: z.enum(["draft", "published"]).optional().default("draft"),
 });
 
-module.exports = { bannerValidationSchema };
+module.exports = { bannerValidationSchema, };

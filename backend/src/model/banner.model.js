@@ -33,7 +33,6 @@ const bannerSchema = new mongoose.Schema(
             type: String,
             default: "/products",
         },
-
         status: {
             type: String,
             enum: ["draft", "published"],

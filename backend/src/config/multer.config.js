@@ -20,7 +20,4 @@ const uploadImgMulter = multer({
         return callback(error);
     }
 });
-
-const deleteImage = async (fileId) => imagekit.deleteFile(fileId);
-
-module.exports = { uploadImgMulter, deleteImage };
+module.exports = { uploadImgMulter };

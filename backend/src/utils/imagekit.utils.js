@@ -17,4 +17,12 @@ const uploadImageToImageKit = async (fileBuffer, fileName, folder) => {
     }
 };
 
-module.exports = { uploadImageToImageKit };
+const deleteImageFromImageKit = async (fileId) => {
+    try {
+        await imagekitConfig.deleteFile(fileId);
+    } catch (error) {
+        throw new Error("Failed to delete image from ImageKit");
+    }
+};
+
+module.exports = { uploadImageToImageKit, deleteImageFromImageKit };
