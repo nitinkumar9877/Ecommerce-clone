@@ -7,6 +7,7 @@ const uploadBannerImage = (req, res, next) => {
         if (!error) {
             return next();
         }
+
         const statusCode = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
         const message = error.code === "INVALID_IMAGE_TYPE"
             ? "Only JPEG, PNG, and WebP banner images are allowed"
@@ -57,18 +58,18 @@ const bannerLimit = async (req, res, next) => {
     next();
 }
 
-const findBanner = async (req,res,next) => {
+const findBanner = async (req, res, next) => {
     const id = req.params.id;
     const banner = await BannerModel.findById(id);
-    if(!banner){
+    if (!banner) {
         return res.status(400).json({
-            success:false,
-            message:"Banner not found to update"
+            success: false,
+            message: "Banner not found to update"
         })
     };
     req.banner = banner;
     next();
-} 
+}
 
 module.exports = {
     uploadBannerImage,

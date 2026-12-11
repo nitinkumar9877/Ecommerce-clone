@@ -70,7 +70,6 @@ const validateLoginMiddleware = (loginValidationsSchema) => {
 
 const validateAccessToken = async (req, res, next) => {
     try {
-        console.log("=============================middelware start============================");
         // 1. Get access token from cookies
         const accessToken = req.cookies?.AccessToken;
 
@@ -80,8 +79,6 @@ const validateAccessToken = async (req, res, next) => {
                 message: "Access token is missing"
             });
         }
-        console.log("Access token : ", accessToken);
-
         // 2. Verify access token
         const decoded = jwt.verify(accessToken, configData.JWT_ACCESS_SECRET);
 
@@ -108,7 +105,6 @@ const validateAccessToken = async (req, res, next) => {
 
         // 5. Attach authenticated user
         req.user = user;
-        console.log("=============================middelware end============================");
         // 6. Continue request
         next();
 
@@ -184,4 +180,10 @@ const validateRefreshToken = async (req, res, next) => {
     }
 };
 
-module.exports = { validateRegisterMiddleware, validateLoginMiddleware, validateAccessToken, validateRefreshToken };
+
+module.exports = {
+    validateRegisterMiddleware,
+    validateLoginMiddleware,
+    validateAccessToken,
+    validateRefreshToken,
+};

@@ -4,17 +4,7 @@ This guide describes the current frontend in `frontend/`. It is the source of tr
 
 ## Project summary
 
-This is a Next.js 16 App Router application using React 19. It is the browser-facing part of the ShopSphere/e-commerce clone. The implemented frontend is currently concentrated in authentication:
-
-- Placeholder home route
-- Login route
-- Customer registration route
-- Seller registration route
-- Partial placeholder forget-password route
-- Shared auth forms and branded auth layout
-- Axios auth API wrapper
-
-Product browsing, cart, wishlist, checkout, dashboards, and a complete reset-password flow are not implemented in `src/`.
+This is the Next.js 16 App Router frontend for ShopSphere. It contains customer/seller authentication, a public storefront with a banner carousel, product catalog, and approved-seller profiles, admin seller/category/banner management, and a seller product-creation flow. Product detail, cart, checkout, wishlist, and a global authentication provider are not implemented.
 
 ## Tech stack
 
@@ -43,7 +33,6 @@ The default frontend URL is `http://localhost:3000`. The fallback API base is `h
 ```text
 frontend/
 ├── AGENTS.md
-├── README.md
 ├── eslint.config.mjs
 ├── jsconfig.json
 ├── next.config.mjs
@@ -63,27 +52,68 @@ frontend/
     │   │   ├── forget-password/page.js
     │   │   ├── seller-register/page.js
     │   │   └── user-register/page.js
-    │   ├── (dashboard)/       # No route files currently
+    │   ├── (dashboard)/
+    │   │   ├── admin/page.js
+    │   │   ├── admin/categories/page.js
+    │   │   ├── admin/sellers/page.js
+    │   │   ├── banners/page.js
+    │   │   ├── banners/new/page.js
+    │   │   ├── banners/[id]/page.js
+    │   │   ├── header/page.js
+    │   │   └── seller/products/new/page.js
+    │   ├── (shop)/
+    │   │   ├── layout.jsx
+    │   │   └── seller/[id]/page.jsx
     │   ├── favicon.ico
     │   ├── globals.css
     │   ├── layout.js
     │   ├── page.js
     │   └── page.module.css
     ├── components/
+    │   ├── admin/
+    │   │   ├── admin-home.jsx
+    │   │   ├── category-manager.jsx
+    │   │   ├── role-gate.jsx
+    │   │   ├── seller-manager.jsx
+    │   │   ├── management.module.scss
+    │   │   ├── banner/
+    │   │   │   ├── banner-editor.jsx
+    │   │   │   ├── banner-editor.module.scss
+    │   │   │   ├── banner-maneger.jsx
+    │   │   │   ├── banner-manager.module.scss
+    │   │   │   └── banner.jsx
+    │   │   └── header/header-manager.jsx
     │   ├── auth/
     │   │   ├── auth-left-design.module.jsx
     │   │   ├── login-form.jsx
     │   │   └── register-form.jsx
+    │   ├── header/
+    │   │   ├── banner-display.jsx
+    │   │   └── header-display.jsx
+    │   ├── seller/
+    │   │   ├── product-create-form.jsx
+    │   │   ├── seller-public-profile.jsx
+    │   │   └── seller-public-profile.module.scss
+    │   ├── shop/
+    │   │   ├── product-catalog.jsx
+    │   │   └── product-catalog.module.scss
     │   └── styles/
     │       ├── auth-left-design.module.scss
+    │       ├── banner-display.module.scss
+    │       ├── header-manager.module.scss
+    │       ├── header.module.scss
     │       ├── register-form.module.scss
     │       └── user-register.module.scss
     └── services/
         ├── api.service.js
-        └── auth.services.js
+        ├── auth.services.js
+        ├── banner.services.js
+        ├── catalog.services.js
+        ├── header.services.js
+        └── seller.services.js
 ```
 
-Do not count `.next/` or `node_modules/` as source. They are generated and ignored.
+`frontend/README.md` is not present in the current checkout. Do not count `.next/` or `node_modules/` as source; they are generated and ignored.
 
 ## App Router architecture
 
@@ -96,20 +126,14 @@ Routes are resolved from `src/app`. Files named `page.js` create routes.
 - Imports `globals.css`.
 - Loads Geist and Geist Mono with `next/font/google`.
 - Adds font CSS variables to `<html>`.
-- Sets page metadata to create-next-app defaults.
+- Sets page metadata to the create-next-app title and description (still generic).
 - Renders all route content inside `<body>`.
 
-This is a server layout and does not currently manage auth state or redirects.
+This is a server layout and does not manage auth state or redirects. There is no root-level header or dashboard shell.
 
 ### Home route
 
-`src/app/page.js` serves `/` and currently renders only:
-
-```text
-This is the home page
-```
-
-It has no storefront behavior.
+`src/app/page.js` serves `/` and composes `HeaderDisplay`, `BannerDisplay`, then `ProductCatalog`. The client components fetch their own data. Product and category reads are public. The `(shop)/layout.jsx` file currently has no layout implementation and does not add visible UI.
 
 ### Route groups
 
@@ -117,13 +141,22 @@ Parentheses denote route groups. They organize files without adding URL segments
 
 | Public route | Source | Status |
 |---|---|---|
-| `/login` | `src/app/(auth)/login/page.js` | Implemented form and API call |
-| `/user-register` | `src/app/(auth)/user-register/page.js` | Implemented customer registration |
-| `/seller-register` | `src/app/(auth)/seller-register/page.js` | Implemented seller registration |
-| `/forget-password` | `src/app/(auth)/forget-password/page.js` | Placeholder; not a reset flow |
-| `/` | `src/app/page.js` | Placeholder |
+| `/` | `src/app/page.js` | Store header, published banner carousel, and searchable/filterable product catalog |
+| `/login` | `src/app/(auth)/login/page.js` | Login form and API call |
+| `/user-register` | `src/app/(auth)/user-register/page.js` | Shared registration form wired to customer registration |
+| `/seller-register` | `src/app/(auth)/seller-register/page.js` | Shared registration form wired to seller registration |
+| `/forget-password` | `src/app/(auth)/forget-password/page.js` | Incomplete placeholder; it still displays login UI |
+| `/admin` | `src/app/(dashboard)/admin/page.js` | Admin dashboard links, guarded in the client |
+| `/admin/sellers` | `src/app/(dashboard)/admin/sellers/page.js` | Admin-only seller list, details, approval toggle |
+| `/admin/categories` | `src/app/(dashboard)/admin/categories/page.js` | Admin category create/delete and public category list |
+| `/banners` | `src/app/(dashboard)/banners/page.js` | Banner management list; API enforces admin access |
+| `/banners/new` | `src/app/(dashboard)/banners/new/page.js` | Banner creation; route attempts session refresh |
+| `/banners/[id]` | `src/app/(dashboard)/banners/[id]/page.js` | Banner content/image update or delete |
+| `/header` | `src/app/(dashboard)/header/page.js` | Header settings form; no frontend role gate |
+| `/seller/products/new` | `src/app/(dashboard)/seller/products/new/page.js` | Seller product creation form |
+| `/seller/[id]` | `src/app/(shop)/seller/[id]/page.jsx` | Public profile for approved, active sellers |
 
-`src/app/(dashboard)/` contains no route files.
+Parenthesized route groups do not add URL segments. Admin/seller routes use `RoleGate`; banner pages only attempt token refresh and rely on protected backend APIs for authorization. The header manager route is not guarded in the frontend.
 
 ## Auth architecture
 
@@ -147,7 +180,7 @@ Auth route pages use `"use client"` and act as adapters:
 - Seller registration calls `authAPIs.registerSeller(formData)`.
 - The pages also compose `AuthLeftDesign` and the appropriate form.
 
-There is currently no auth context, Redux store, route guard, token state, cookie parser, or redirect manager in the frontend.
+There is currently no auth context, Redux store, global token state, cookie parser, or centralized redirect manager. `RoleGate` is a client-side role check for selected pages, not server-side route protection.
 
 ### Login flow
 
@@ -166,7 +199,7 @@ There is currently no auth context, Redux store, route guard, token state, cooki
 
 Password visibility is local state, toggled by an accessible icon button.
 
-The login footer links to `/register`, but that route does not exist. The implemented registration route is `/user-register`.
+The login footer links to `/register`, but that route does not exist; the actual customer registration route is `/user-register`.
 
 ### Registration flow
 
@@ -244,6 +277,7 @@ The headline currently says to create an account even when reused on login.
 - Reads `NEXT_PUBLIC_API_URL`.
 - Falls back to `http://localhost:2222/api/`.
 - Adds a trailing slash if missing.
+- Sets `withCredentials: true` so browser requests can send/receive backend cookies.
 - Sets `Content-Type: application/json`.
 
 The auth service methods use leading `/auth/...` paths. When changing URL composition, verify the final URL with and without a trailing slash.
@@ -262,7 +296,7 @@ The auth service methods use leading `/auth/...` paths. When changing URL compos
 
 The backend auth routes match these endpoints. Customer registration uses role `customer`; seller registration uses role `seller`.
 
-The backend sets access-token, refresh-token, and device-ID cookies. The frontend does not read or store token values directly. There is no global Axios interceptor, refresh orchestration, auth context, or session restoration.
+The backend manages auth cookies. The frontend does not read or store token values directly. Some protected pages explicitly call `refreshToken`; this is not centralized refresh orchestration. There is no global Axios interceptor, auth context, or application-wide session restoration.
 
 ### Expected backend register payload
 
@@ -379,8 +413,14 @@ Auth CSS Modules:
 - `components/styles/user-register.module.scss` — split auth wrapper layout
 - `components/styles/register-form.module.scss` — card, fields, feedback, strength, button, and mobile form styles
 - `components/styles/auth-left-design.module.scss` — brand panel, features, trust badges, and decorative animation
+- `components/styles/header.module.scss` and `banner-display.module.scss` — storefront header and banner carousel
+- `components/styles/header-manager.module.scss` — header settings form
+- `components/admin/management.module.scss` — shared admin/seller management and product form styles
+- `components/seller/seller-public-profile.module.scss` — public seller profile presentation
+- `components/admin/banner/banner-manager.module.scss` and `banner-editor.module.scss` — banner management UI
+- `components/shop/product-catalog.module.scss` — storefront product cards and filters
 
-CSS Modules scope classes locally and prevent cross-component collisions. Sass variables and nested rules define reusable auth tokens.
+CSS Modules scope classes locally and prevent cross-component collisions. SCSS uses nesting, component-local responsive rules, state styles, and motion/reduced-motion handling.
 
 Import styles in a component with `import styles from '...'`, then address classes through `styles.className` or bracket notation.
 
@@ -429,6 +469,23 @@ State:
 - `isSubmitting`
 - `submitStatus`
 
+### Storefront components
+
+- `HeaderDisplay` fetches header content, shows configured logo/nav/auth links, and exposes a mobile menu. On API failure or missing data it renders nothing.
+- `BannerDisplay` fetches published banners, displays one image-led hero at a time, auto-advances every five seconds when there are at least two banners and reduced motion is not requested, and supports manual arrows/dots.
+- `ProductCatalog` fetches products and categories in parallel, filters the in-memory product list by search text/category, and renders product cards, loading skeletons, and empty/error states. It has no product-detail or cart action.
+
+### Admin and seller components
+
+- `RoleGate` calls `authAPIs.refreshToken()` and compares the returned role to its `role` prop. It renders a checking state, an access message/sign-in link, or its children.
+- `AdminHome` links to seller, category, and banner management.
+- `SellerManager` loads sellers, loads seller details on demand, and calls the approval endpoint. Approval is a backend toggle, not an idempotent “set status” call.
+- `CategoryManager` creates and deletes categories and updates the local list after success.
+- `BannerManager` lists all banners, status, counts, and edit links; creation is disabled at the five-banner limit.
+- `BannerEditor` handles content create/update, separate image replacement, and delete confirmation.
+- `ProductCreateForm` loads categories and submits product fields plus up to five files using repeated `images` multipart fields.
+- `HeaderManager` edits header text, links, and optional logo upload.
+
 ## Configuration
 
 ### `jsconfig.json`
@@ -470,20 +527,23 @@ No current source file imports them. They are not known storefront assets.
 
 Agents changing the frontend must account for these facts:
 
-- `/` is only a placeholder.
-- `(dashboard)/` contains no routes.
-- `/forget-password` is not implemented and accidentally renders `LoginForm`.
+- `/forget-password` is not implemented and renders a heading plus `LoginForm`; it is not a reset-password flow.
 - `/login` links to nonexistent `/register`; use `/user-register` until a canonical alias exists.
 - Terms and privacy links point to nonexistent `/terms` and `/privacy`.
 - Registration says it redirects but does not.
 - Login success does not navigate or update shared auth state.
 - Auth left-panel copy says account creation on login.
-- No protected routes or role-based navigation exist.
+- `RoleGate` is client-only and protects only pages that use it; it is not a replacement for backend authorization.
+- Banner create/edit pages refresh a session but do not check for the admin role in the frontend. The backend banner APIs must enforce admin authorization.
+- The header settings page has no frontend role gate; its write API must enforce admin authorization.
+- The backend seller-details route is not protected by auth middleware in the current route table. A frontend admin gate does not secure that endpoint.
 - Admin registration exists in the service only.
-- Logout, refresh, and reset-password methods exist but are unwired.
+- Logout and reset-password methods exist but have no mounted UI. Refresh is used by `RoleGate` and banner route pages.
 - Frontend validation differs from backend Zod validation for name and phone.
 - There is no global API error/refresh interceptor.
 - `page.module.css` is unused.
+- The header manager imports `../styles/header-manager.module.scss` from `components/admin/header/`, while the stylesheet is in `components/styles/`; this unresolved import currently blocks `next build`.
+- Category/product forms depend on their backend middleware/contracts. Confirm those handlers work before diagnosing an API failure as a frontend rendering problem.
 - Root layout metadata still says “Create Next App”.
 
 Do not describe these placeholders as working features.
@@ -527,9 +587,9 @@ For auth changes, verify:
 - `NEXT_PUBLIC_API_URL` behavior with and without a trailing slash
 - Backend CORS and cookie configuration
 
-## Verified current implementation supplement
+## Verified implementation details and current feature flows
 
-This section supplements the guide above with details verified directly from the current source files. It is intended to resolve ambiguities in file behavior and naming.
+This section is the current implementation reference. Where earlier auth-focused notes above describe the homepage, dashboard, or API wrapper as placeholders, use the current route table and details in this section.
 
 ### Exact source-file responsibility map
 
@@ -539,7 +599,7 @@ This section supplements the guide above with details verified directly from the
   - Metadata is still the create-next-app default title and description.
   - It does not provide an auth provider or session bootstrap.
 - `src/app/page.js`
-  - Renders only the text `This is the home page`.
+  - Composes `HeaderDisplay`, `BannerDisplay`, and `ProductCatalog` in that order.
 - `src/app/(auth)/login/page.js`
   - `"use client"` adapter page.
   - Imports the shared auth split layout styles and both auth presentation components.
@@ -552,7 +612,31 @@ This section supplements the guide above with details verified directly from the
   - Calls `authAPIs.registerSeller(formData)`.
 - `src/app/(auth)/forget-password/page.js`
   - Placeholder route.
-  - Reuses `LoginForm` and does not implement forgot-password behavior.
+  - Displays an unfinished heading and reuses `LoginForm`; it does not implement forgot-password behavior.
+- `src/app/(dashboard)/admin/page.js`, `admin/sellers/page.js`, `admin/categories/page.js`
+  - Compose admin screens inside `RoleGate role="admin"`.
+- `src/app/(dashboard)/seller/products/new/page.js`
+  - Composes `ProductCreateForm` inside `RoleGate role="seller"`.
+- `src/app/(dashboard)/banners/*`
+  - List/create/edit banners. Pages call the refresh endpoint, but do not perform a frontend role comparison.
+- `src/app/(dashboard)/header/page.js`
+  - Renders `HeaderManager` without a frontend role gate.
+- `src/components/admin/role-gate.jsx`
+  - Calls the refresh-token endpoint and compares its returned role to the requested role; this is a client UI gate only.
+- `src/components/admin/admin-home.jsx`, `seller-manager.jsx`, `category-manager.jsx`
+  - Admin section links, seller account actions, and category management UI.
+- `src/components/admin/banner/banner-maneger.jsx` and `banner-editor.jsx`
+  - Banner list and create/edit/delete UI. The filename `banner-maneger.jsx` is intentionally spelled this way in source.
+- `src/components/seller/product-create-form.jsx`
+  - Seller product form with category loading and repeated product image uploads.
+- `src/components/seller/seller-public-profile.jsx`
+  - Loads and displays the safe public fields from an approved, active seller profile.
+- `src/components/shop/product-catalog.jsx`
+  - Public product/category fetch, search, client-side category filtering, product cards, and seller-profile links when the product has a seller ID.
+- `src/components/header/header-display.jsx` and `banner-display.jsx`
+  - Public header and published banner display.
+- `src/services/seller.services.js`, `catalog.services.js`, `banner.services.js`, `header.services.js`
+  - Feature-specific API wrappers around the shared Axios client.
 - `src/components/auth/login-form.jsx`
   - Contains login field state, touched state, validation, submit state, success/error state, and password visibility.
 - `src/components/auth/register-form.jsx`
@@ -727,7 +811,8 @@ Why: auth classes cannot collide with unrelated future pages and visual variants
 - Reads `NEXT_PUBLIC_API_URL`.
 - Falls back to `http://localhost:2222/api/`.
 - Normalizes the base URL to end in `/`.
-- Sets `Content-Type: application/json`.
+- Sets `withCredentials: true`.
+- Defaults `Content-Type` to `application/json`; multipart feature methods pass `FormData` and request multipart handling.
 - Creates a module-level Axios client.
 
 `auth.services.js` maps methods to backend routes:
@@ -742,9 +827,67 @@ Why: auth classes cannot collide with unrelated future pages and visual variants
 | `refreshToken` | `POST /auth/gen-new-access-token` |
 | `resetPassword` | `POST /auth/reset-password` |
 
-The instance does not set `withCredentials: true`, and no request interceptor is configured. This is significant if frontend port `3000` calls backend port `2222`: HttpOnly cross-origin cookies require matching CORS credentials plus Axios credential support. Do not assume login/logout/refresh cookies work cross-origin until the Axios and backend cookie configuration are verified together.
+The instance sets `withCredentials: true`, which allows the browser to send/receive cookies for cross-origin API calls when backend CORS and cookie attributes are also configured correctly. No request/response interceptor is configured.
 
 No interceptor retries expired access tokens or handles global `401/403` responses.
+
+Feature service paths below are relative to the configured API base URL:
+
+| Service method | HTTP endpoint | Expected response fields / use |
+|---|---|---|
+| `headerAPIs.get()` | `GET /header` | Header display reads `data`; missing/failing header currently hides the storefront header |
+| `headerAPIs.update(formData)` | `POST /header` | Multipart fields include `searchPlaceholder`, `registerLabel`, JSON strings `navLinks` and `authLinks`, and optional `logo` |
+| `bannerAPIs.get()` | `GET /banner` | Public published banners; storefront reads `banners` with a `data` fallback |
+| `bannerAPIs.getAll()` | `GET /banner/all-banners` | Admin banner list reads `data` |
+| `bannerAPIs.post(formData)` | `POST /banner/create-banner` | Multipart banner fields and file field `banner` |
+| `bannerAPIs.patch(id, data)` | `PATCH /banner/update-banner-content/:id` | JSON content/status update |
+| `bannerAPIs.patchImage(id, formData)` | `PATCH /banner/update-banner-image/:id` | Multipart replacement image field `banner` |
+| `bannerAPIs.delete(id)` | `DELETE /banner/delete-banner/:id` | Admin delete |
+| `sellerAPIs.getAll()` | `GET /admin/get-all-sellers` | Admin seller list reads `sellers` |
+| `sellerAPIs.getAnyById(id)` | `GET /seller/any/:id` | Admin seller manager loads the selected account; backend allows its owner or an admin |
+| `sellerAPIs.getApprovedById(id)` | `GET /seller/:id` | Public seller profile reads `seller`; backend rejects sellers that are not approved and active |
+| `sellerAPIs.toggleApproval(id)` | `PATCH /admin/update-seller-approval/:id` | Sends `{}`; response `seller.isApproved` is the new toggled value |
+| `categoryAPIs.getAll()` | `GET /categories` | Public categories in `data` |
+| `categoryAPIs.create(data)` | `POST /categories/create-category` | Admin JSON body `{ categoryType, description }`; response category in `data` |
+| `categoryAPIs.delete(id)` | `DELETE /categories/delete-category/:id` | Admin delete |
+| `productAPIs.getAll()` | `GET /products` | Public products in `products` |
+| `productAPIs.create(formData)` | `POST /products/create-product` | Seller multipart fields `productName`, `description`, `price`, `stock`, `category`; repeat `images` for each file |
+
+The services return `response.data` and allow Axios errors to propagate; components translate API response messages to user-facing alerts. Avoid duplicating endpoint strings in UI components.
+
+### Storefront flow
+
+```text
+GET /
+  -> HeaderDisplay -> headerAPIs.get() -> GET /header
+  -> BannerDisplay -> bannerAPIs.get() -> GET /banner (published only)
+  -> ProductCatalog -> productAPIs.getAll() + categoryAPIs.getAll()
+```
+
+- `HeaderDisplay` uses configured `navLinks`, `authLinks`, `searchPlaceholder`, and logo URL. The search field is display-only; it is not wired to catalog search. Its mobile menu toggles at the responsive breakpoint.
+- `BannerDisplay` renders one hero at a time with an image, overlay, content, and optional button link. It advances every 5 seconds if at least two banners exist and the browser has not requested reduced motion. Arrow and dot controls allow manual selection; the interval restarts after slide changes.
+- `ProductCatalog` loads product and category lists with `Promise.all`. Search and category filtering are in-memory. Category references may be either a populated object or an ID. Product cards show the first image, category label, description, price, and stock state.
+- Product cards link to `/seller/[id]` when a seller ID is present. The profile page calls `GET /seller/:id`, handles loading and unavailable states, and renders only the seller's name and username.
+- The shop currently has no product details route, cart, checkout, pagination, sorting, or add-to-cart action. Banner links can point to paths that may not yet be implemented.
+
+### Admin and seller workflows
+
+- Admin home (`/admin`) links to sellers, categories, and banner management.
+- Seller manager fetches all sellers, fetches a selected account on demand through `/seller/any/:id`, and invokes a toggle endpoint for approval/revocation. It updates the local list from the response rather than refetching the whole list.
+- Category manager fetches public categories, creates categories with a JSON body, and deletes with a confirmation dialog. Creation/deletion are admin operations.
+- Banner management fetches all banners, differentiates `published` and `draft`, shows the maximum of five, and disables creation when the loaded count reaches five. The editor loads a banner from that list, PATCHes content separately from an optional image replacement, and exposes delete with confirmation. Banner images use the multipart field name `banner`.
+- Product creation fetches categories, requires a selected category, and posts scalar fields plus one to five image files under repeated `images` keys. The UI limits each file to 2 MB. After successful creation it clears the form; it does not navigate away.
+- `RoleGate` is a UX check based on the role returned by the refresh-token endpoint. It does not protect server rendering or secure API requests. Each backend endpoint must enforce its own access rules.
+
+### Backend contract caveats to verify
+
+- Seller list and approval operations require an admin. `/seller/any/:id` uses backend access-token validation and owner-or-admin authorization; the admin management screen is additionally client-gated.
+- The legacy backend `GET /admin/get-seller/:id` route does not apply token/admin middleware and is not used by the current frontend. Public `GET /seller/:id` intentionally has no login requirement but currently returns the raw seller record; the frontend must only render public profile fields and never display or log credentials.
+- Banner management UI relies on backend admin authorization. Banner pages themselves refresh a token but do not compare the returned role.
+- Header settings UI does not use a role gate; protect writes at the API.
+- Frontend registration accepts a two-character name and flexible phone formatting, while backend registration requires name length 3–100, username length 3–30, and exactly 10 phone digits.
+- Category creation depends on the backend validation middleware matching its Zod schema API. If it returns a validation error before the controller, inspect that backend middleware rather than changing the frontend payload without evidence.
+- Product create UI follows the documented multipart contract. If it fails, inspect backend upload middleware and Zod `safeParse` handling; those are outside frontend responsibility.
 
 ### CSS and responsive behavior supplement
 
@@ -779,14 +922,19 @@ The global stylesheet only defines box sizing and link reset. It does not establ
 - Registration success is marked but no redirect occurs.
 - Login success is marked but no auth context, navigation, or dashboard state changes.
 - `/forget-password` renders a heading and `LoginForm`, so it is not a reset flow.
-- No `(dashboard)` route file exists.
+- `RoleGate` is a client-side UI gate. Backend APIs remain responsible for actual authorization.
+- Banner list/create/edit pages do not compare the returned role to `admin`; they rely on API authorization.
+- Header settings have no frontend role gate.
+- The legacy backend `GET /admin/get-seller/:id` route lacks auth middleware, but the current seller manager uses `/seller/any/:id` instead. The public seller profile uses `/seller/:id` and only renders the name and username.
 - Admin registration is available only in `auth.services.js`; no page uses it.
-- Logout, refresh, and reset-password service methods have no mounted UI.
+- Logout and reset-password service methods have no mounted UI. Refresh is used by `RoleGate` and banner route pages.
 - Registration catches and logs the full Axios error in the browser console. This can expose backend response details and should be reviewed for sensitive-data logging.
-- Login and registration success do not persist or expose role from the response to shared state.
+- Login and registration success do not persist or expose role from the response to shared state. `RoleGate` obtains role through token refresh instead.
 - Root metadata remains “Create Next App”.
 - `src/app/page.module.css` is not imported by `src/app/page.js`.
 - `public/` assets are scaffold assets; no current auth or page code imports them.
+- `HeaderManager` has a stale relative stylesheet import that currently prevents the production build from resolving its module.
+- Category-create frontend integration calls the provided endpoint; verify its backend validation middleware because the frontend cannot compensate for a backend handler/schema mismatch.
 - The guide and source use both relative imports and `@/*` imports. Nearby files can continue the existing style, while cross-directory imports may use `@/*`.
 
 ### Adding a real frontend auth flow safely

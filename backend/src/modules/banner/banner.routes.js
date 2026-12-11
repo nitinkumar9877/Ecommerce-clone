@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const { validateAccessToken } = require("../../middleware/auth.middleware");
 const { requireAdmin } = require("../../middleware/role.middleware");
-const { createBanner, getAllbanners, updateBannerContent, getActivebanners, updateBannerImage,deleteBanner } = require("./banner.controller");
+const { createBanner, getAllbanners, updateBannerContent, getActivebanners, updateBannerImage, deleteBanner } = require("./banner.controller");
 const {
     bannerValidationMiddleware,
     uploadBannerImage,

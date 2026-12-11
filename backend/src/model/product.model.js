@@ -74,4 +74,4 @@ const productSchema = new mongoose.Schema(
 },{timestamps: true});
 
 const ProductModel = mongoose.model("Product", productSchema);
-module.exports = ProductModel
+module.exports = ProductModel;
