@@ -1,4 +1,3 @@
-// upload image to imagekit
 const imagekitConfig = require("../config/imagekit.config");
 
 const uploadImageToImageKit = async (fileBuffer, fileName, folder) => {
@@ -21,7 +20,7 @@ const deleteImageFromImageKit = async (fileId) => {
     try {
         await imagekitConfig.deleteFile(fileId);
     } catch (error) {
-        throw new Error("Failed to delete image from ImageKit");
+        throw new Error("Failed to delete image from ImageKit", { cause: error });
     }
 };
 

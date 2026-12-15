@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API_URL = () => {
-    let baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:2222/api/';
+    let baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://ecommerce-clone-24oo.onrender.com/api/';
     if (!baseUrl.endsWith('/')) {
         baseUrl += '/';
     }

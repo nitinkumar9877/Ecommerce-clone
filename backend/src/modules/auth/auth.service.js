@@ -54,15 +54,13 @@ const ensureDeviceIdCookie = (res, req) => {
     return deviceId;
 };
 
-const createSession = async (user, req, res, deviceId = req.cookies?.deviceId) => {
-    if (!deviceId) {
-        throw new Error("Device ID is required");
-    }
-
+const createSession = async (user, req, res, deviceId) => {
     const tokens = await generateToken({
         userid: user._id,
         role: user.role,
+        deviceId
     });
+
     if (!tokens?.accessToken || !tokens?.refreshToken) {
         throw new Error("Failed to generate tokens");
     }

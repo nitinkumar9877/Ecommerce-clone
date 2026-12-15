@@ -43,9 +43,9 @@ const productCreateService = async (req, productData, uploadedImages) => {
     }
 };
 
-const getALLProductsService = async () => {
+const getAllActiveProductsService = async () => {
     try {
-        const products = await ProductModel.find();
+        const products = await ProductModel.find({ isActive: true });
         return products;
     } catch (error) {
         throw error;
@@ -73,12 +73,22 @@ const updateDetails = async (productId, productData) => {
     }
 }
 
-const deleteImage = async (req) => {
+const deleteImage = async (images) => {
     try {
-        const product = req.product;
-        const images = product.images;
+        console.log("Images :", images)
         for (const image of images) {
-            await deleteImageFromImageKit(image.fileId);
+            if (!image.fileId) {
+                throw new Error("Existing product image is missing its ImageKit fileId");
+            }
+            try {
+                await deleteImageFromImageKit(image.fileId);
+            } catch (error) {
+                const imageKitError = error.cause?.cause || error.cause || error;
+                throw new Error(
+                    `Failed to delete existing product image ${image.fileId}: ${imageKitError.message}`,
+                    { cause: error }
+                );
+            }
         }
         return true;
     } catch (error) {
@@ -98,12 +108,31 @@ const updateImage = async (productId, images) => {
     }
 };
 
+const deleteProductServices = async (productId) => {
+    try {
+        await ProductModel.findByIdAndDelete(productId);
+    } catch (error) {
+        throw error;
+    }
+}
+
+const fetchSellerActiveProducts = async (sellerId) => {
+    try {
+        const products = await ProductModel.find({ seller: sellerId });
+        return products;
+    } catch (error) {
+        throw error;
+    }
+}
+
 module.exports = {
     productImageService,
     productCreateService,
-    getALLProductsService,
+    getAllActiveProductsService,
     isProduct,
     updateDetails,
     updateImage,
-    deleteImage
+    deleteImage,
+    deleteProductServices,
+    fetchSellerActiveProducts
 };

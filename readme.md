@@ -25,8 +25,8 @@ http://localhost:2222/api/products   <!-- Get all products by all -->
 http://localhost:2222/api/seller/any/:id <!-- Any kind of seller will fetch doesn't matter isApprove true or false but it can access by the admin and seller owner only --> 
 http://localhost:2222/api/seller/:id  <!-- only approve and active seller id fetch --> DONE
 http://localhost:2222/api/products/:id/update-product-content <!-- only owner can do this operation but never update image-->
-
-
+http://localhost:2222/api/products/:id/update-product-image <!-- only owner can do this operation but update image only-->
+http://localhost:2222/api/products/:id/delete-product <!-- only owner can do this operation-->
 
 
 http://localhost:2222/api/user/me <!-- Get -->

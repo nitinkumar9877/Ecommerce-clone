@@ -3,6 +3,7 @@ const { uploadImage } = require("../../middleware/files.middleware");
 const { isProduct } = require("./products.service");
 const { createProductSchema } = require("./products.validation");
 const ProductModel = require("../../model/product.model");
+const userModel = require("../../model/user.model");
 
 const ProductMiddleware = (req, res, next) => {
     const { productName, description, price, stock, category } = req.body;
@@ -69,4 +70,21 @@ const checkProductAndOwner = async (req, res, next) => {
     }
 };
 
-module.exports = { ProductMiddleware, uploadProductImages, checkProductAndOwner };
+const findSeller = async (req,res,next)=>{
+    try{
+        const seller = await userModel.findById(req.params.id);
+        if(!seller || !seller.role === "seller"){
+            throw new Error("fail to fetch seller account");
+        };
+
+        next();
+    } catch(error){
+        return res.status(400).json({
+            success:false,
+            message:"Fail to fetch the seller details",
+            error:error.message
+        })
+    }
+}
+
+module.exports = { ProductMiddleware, uploadProductImages, checkProductAndOwner ,findSeller};

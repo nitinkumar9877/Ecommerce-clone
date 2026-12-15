@@ -1,9 +1,11 @@
 const { productImageService,
     productCreateService,
-    getALLProductsService,
+    getAllActiveProductsService,
     updateDetails,
     updateImage,
-    deleteImage
+    deleteImage,
+    deleteProductServices,
+    fetchSellerActiveProducts
 } = require("./products.service.js");
 
 const createProduct = async (req, res) => {
@@ -24,9 +26,9 @@ const createProduct = async (req, res) => {
     }
 };
 
-const getAllProducts = async (req, res) => {
+const getAllActiveProducts = async (req, res) => {
     try {
-        const products = await getALLProductsService();
+        const products = await getAllActiveProductsService();
         res.status(200).json({
             success: true,
             message: "Products fetched successfully",
@@ -63,14 +65,14 @@ const updateProductImage = async (req, res) => {
     try {
         const productId = req.params.id;
         const uploadedImages = await productImageService(req.files);
-        const deleteImages = await deleteImage(req);
-        if(!deleteImages){
+        const deleteImages = await deleteImage(req.product.images);
+        if (!deleteImages) {
             throw new Error("Error deleting existing images");
         }
         const updatedProduct = await updateImage(productId, uploadedImages)
         return res.status(201).json({
-            success: false,
-            message: "Details updated",
+            success: true,
+            message: "Product images updated successfully",
             updatedProduct
         })
     } catch (error) {
@@ -82,9 +84,50 @@ const updateProductImage = async (req, res) => {
     }
 }
 
+const deleteProduct = async (req, res) => {
+    try {
+        const productId = req.params.id;
+        const deleteImages = await deleteImage(req.product.images);
+        if (!deleteImages) {
+            throw new Error("Error deleting existing images");
+        };
+        await deleteProductServices(productId)
+        return res.status(200).json({
+            success: true,
+            message: "Product delete successfully"
+        })
+    } catch (error) {
+
+        return res.status(500).json({
+            success: true,
+            message: "internal server error in deleting project",
+            error: error.message
+        })
+    }
+}
+
+const getSellerActiveProducts = async (req, res) => {
+    try {
+        await fetchSellerActiveProducts(req.params.id);
+        return res.status(200).json({
+            success: true,
+            message: "Seller active products fetch successfully"
+        })
+    } catch (error) {
+
+        return res.status(500).json({
+            success: false,
+            message: "internal server error! , Seller active products fail to fetch",
+            error: error.message
+        })
+    }
+}
+
 module.exports = {
     createProduct,
-    getAllProducts,
+    getAllActiveProducts,
     updateProductContent,
-    updateProductImage
+    updateProductImage,
+    deleteProduct,
+    getSellerActiveProducts
 };
