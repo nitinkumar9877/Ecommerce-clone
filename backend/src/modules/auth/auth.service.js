@@ -1,9 +1,11 @@
 const { randomUUID } = require("node:crypto");
+const crypto = require("node:crypto");
 const userModel = require("../../model/user.model.js");
 const { generateToken, setAccesstoken, setRefreshToken, setDeviceId, clearCookies } = require("../../utils/cookies.utils.js");
 const { hashPasswordGenerate, comparePassword } = require("../../utils/password.utils.js");
 const TokenModel = require("../../model/token.model.js");
 const { AUTH_MESSAGES } = require("./auth.constants.js");
+
 const registerAccount = async (data, role, isApproved) => {
     const { username, name, email, password, phoneNum } = data;
     try {
@@ -39,7 +41,6 @@ const loginAccount = async (userData) => {
         return safeUser;
     } catch (error) {
         throw error;
-
     }
 };
 
@@ -48,7 +49,6 @@ const ensureDeviceIdCookie = (res, req) => {
     if (existingDeviceId) {
         return existingDeviceId;
     }
-
     const deviceId = randomUUID();
     setDeviceId(res, deviceId);
     return deviceId;
@@ -65,12 +65,18 @@ const createSession = async (user, req, res, deviceId) => {
         throw new Error("Failed to generate tokens");
     }
     const { accessToken, refreshToken } = tokens;
+
+    const refreshTokenHash = crypto
+        .createHash("sha256")
+        .update(refreshToken)
+        .digest("hex");
+
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await TokenModel.findOneAndUpdate(
         { userId: user._id, deviceId },
         {
             $set: {
-                refreshToken,
+                refreshTokenHash,
                 expiresAt,
                 userAgent: req.get("user-agent") || null,
                 ipAddress: req.ip || null,
@@ -82,9 +88,10 @@ const createSession = async (user, req, res, deviceId) => {
             runValidators: true,
         }
     );
-    await setAccesstoken(res, accessToken);
+
+    // await setAccesstoken(res, accessToken);
     await setRefreshToken(res, refreshToken);
-    return { message: "Session created or replaced" };
+    return accessToken;
 };
 
 const logoutAccount = async (user, req, res) => {

@@ -37,17 +37,17 @@ const setDeviceId = (res, deviceId) => {
         httpOnly: true,
         secure: isProduction,
         sameSite: "strict",
-        path: "/api/auth",
+        path: "/",
         maxAge: 365 * 24 * 60 * 60 * 1000,
     })
 }
 
 const clearCookies = (res) => {
-    res.clearCookie("AccessToken", {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: "lax",
-    });
+    // res.clearCookie("AccessToken", {
+    //     httpOnly: true,
+    //     secure: isProduction,
+    //     sameSite: "lax",
+    // });
     res.clearCookie("RefreshToken", {
         httpOnly: true,
         secure: isProduction,
@@ -57,7 +57,7 @@ const clearCookies = (res) => {
         httpOnly: true,
         secure: isProduction,
         sameSite: "strict",
-        path: "/api/auth",
+        path: "/",
     });
 };
 

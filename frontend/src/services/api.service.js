@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { tokenManager } from "./token-manager";
 
 const API_URL = () => {
     let baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://ecommerce-clone-24oo.onrender.com/api/';
@@ -15,3 +16,16 @@ export const api = axios.create({
         'Content-Type': 'application/json',
     },
 });
+
+// Attach access token to every protected request.
+api.interceptors.request.use(
+    (config) => {
+        const accessToken = tokenManager.getToken();
+        if (accessToken) {
+            config.headers.Authorization =
+                `Bearer ${accessToken}`;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error)
+);

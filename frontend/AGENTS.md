@@ -26,7 +26,7 @@ Scripts:
 - `npm run start` serves the production build.
 - `npm run lint` runs ESLint.
 
-The default frontend URL is `http://localhost:3000`. The fallback API base is `http://localhost:2222/api/`.
+The default frontend URL is `http://localhost:3000`. The fallback API base is `https://ecommerce-clone-24oo.onrender.com/api/`; set `NEXT_PUBLIC_API_URL` to override it.
 
 ## Directory map
 
@@ -275,7 +275,7 @@ The headline currently says to create an account even when reused on login.
 `src/services/api.service.js` creates one Axios client:
 
 - Reads `NEXT_PUBLIC_API_URL`.
-- Falls back to `http://localhost:2222/api/`.
+- Falls back to `https://ecommerce-clone-24oo.onrender.com/api/`.
 - Adds a trailing slash if missing.
 - Sets `withCredentials: true` so browser requests can send/receive backend cookies.
 - Sets `Content-Type: application/json`.
@@ -529,6 +529,8 @@ Agents changing the frontend must account for these facts:
 
 - `/forget-password` is not implemented and renders a heading plus `LoginForm`; it is not a reset-password flow.
 - `/login` links to nonexistent `/register`; use `/user-register` until a canonical alias exists.
+- `/login` currently references an undefined `isLoggin()` function inside `useEffect`; remove or replace that check and route logic so the login page does not produce a runtime `ReferenceError`.
+- Seller and customer registration pages end JSX children with stray semicolon text in their return output (`<... />;`). Remove the stray semicolon to keep rendering and lint behavior clean.
 - Terms and privacy links point to nonexistent `/terms` and `/privacy`.
 - Registration says it redirects but does not.
 - Login success does not navigate or update shared auth state.
@@ -687,6 +689,8 @@ Submit behavior:
 
 The login submit button and fields are disabled during the request, preventing duplicate input and submission.
 
+The `/login` page itself currently contains an `useEffect` that calls undefined `isLoggin()`. This is a runtime implementation defect and must be corrected before describing login-page mounting as healthy. Keep the mounted login callback and `LoginForm` behavior separate from a future centralized session check.
+
 ### Exact registration behavior
 
 `RegisterForm` owns:
@@ -809,7 +813,7 @@ Why: auth classes cannot collide with unrelated future pages and visual variants
 `api.service.js`:
 
 - Reads `NEXT_PUBLIC_API_URL`.
-- Falls back to `http://localhost:2222/api/`.
+- Falls back to `https://ecommerce-clone-24oo.onrender.com/api/`.
 - Normalizes the base URL to end in `/`.
 - Sets `withCredentials: true`.
 - Defaults `Content-Type` to `application/json`; multipart feature methods pass `FormData` and request multipart handling.
@@ -917,6 +921,8 @@ The global stylesheet only defines box sizing and link reset. It does not establ
 
 - `AuthLeftDesign` copy says "Create your account" even in login and forget-password placeholders.
 - The login form links to `/register`, but the implemented route is `/user-register`.
+- The login page calls an undefined `isLoggin()` helper from `useEffect`; this is not a completed route-guard implementation.
+- User and seller registration page returns contain stray semicolon text after the form component.
 - Customer/seller forms link to `/login`, which exists.
 - Terms and privacy links lead to routes that do not exist.
 - Registration success is marked but no redirect occurs.

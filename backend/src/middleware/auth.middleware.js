@@ -70,9 +70,14 @@ const validateLoginMiddleware = (loginValidationsSchema) => {
 
 const validateAccessToken = async (req, res, next) => {
     try {
-        // 1. Get access token from cookies
-        const accessToken = req.cookies?.AccessToken;
-
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({
+                success: false,
+                message: "Access token is missing",
+            });
+        }
+        const accessToken = authHeader.split(" ")[1];
         if (!accessToken) {
             return res.status(401).json({
                 success: false,
@@ -134,7 +139,6 @@ const validateAccessToken = async (req, res, next) => {
 const validateRefreshToken = async (req, res, next) => {
     try {
         const refreshToken = req.cookies?.RefreshToken;
-
         if (!refreshToken) {
             return res.status(401).json({
                 success: false,

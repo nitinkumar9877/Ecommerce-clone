@@ -9,6 +9,7 @@ const {
     deleteProduct,
     getSellerActiveProducts
 } = require("./products.controller");
+
 const { ProductMiddleware, uploadProductImages, checkProductAndOwner } = require("./products.middleware.js");
 const productsRouter = Router();
 

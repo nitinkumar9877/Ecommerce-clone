@@ -29,4 +29,8 @@ export const authAPIs = {
         const response = await api.post('/auth/reset-password', formData);
         return response.data;
     },
+    user:async ()=>{
+        const response = await api.get('/auth/me');
+        return response.data;
+    }
 };

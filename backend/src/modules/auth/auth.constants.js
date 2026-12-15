@@ -7,6 +7,7 @@ const AUTH_MESSAGES = {
     LOGIN_ACCOUNT_ERROR: "Fail to login an Account",
     INVALID_CREDENTIALS: "User not Found",
     PASSWORD_ERROR: "Password is not same",
+    USER_NOT_EXIT:"User not exits"
 };
 
 const USER_ROLES = {
