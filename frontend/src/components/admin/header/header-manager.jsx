@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { FiAlertCircle, FiCheck, FiPlus, FiTrash2, FiUpload } from 'react-icons/fi';
 import { headerAPIs } from '@/services/header.services';
-import styles from '../styles/header-manager.module.scss';
+import styles from '../../../components/styles/header-manager.module.scss';
 
 const emptyAuthLinks = [
     { key: 'login', label: 'Login', path: '/login' },

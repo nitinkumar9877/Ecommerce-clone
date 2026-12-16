@@ -18,7 +18,7 @@ const createProduct = async (req, res) => {
             product: newProduct
         });
     } catch (error) {
-        res.status(500).json({
+        res.status(error.statusCode || 500).json({
             success: false,
             message: "Error creating product",
             error: error.message
@@ -47,7 +47,7 @@ const updateProductContent = async (req, res) => {
     try {
         const productId = req.params.id;
         const updatedProduct = await updateDetails(productId, req.body)
-        return res.status(201).json({
+        return res.status(200).json({
             success: false,
             message: "Details updated",
             updatedProduct
@@ -70,13 +70,13 @@ const updateProductImage = async (req, res) => {
             throw new Error("Error deleting existing images");
         }
         const updatedProduct = await updateImage(productId, uploadedImages)
-        return res.status(201).json({
+        return res.status(200).json({
             success: true,
             message: "Product images updated successfully",
             updatedProduct
         })
     } catch (error) {
-        return res.status(500).json({
+        return res.status(error.statusCode || 500).json({
             success: false,
             message: "Internal server error during update products image",
             error: error.message

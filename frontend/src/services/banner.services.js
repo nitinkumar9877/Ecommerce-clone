@@ -10,9 +10,7 @@ export const bannerAPIs = {
         return response.data;
     },
     post: async (bannerData) => {
-        const response = await api.post('/banner/create-banner', bannerData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const response = await api.post('/banner/create-banner', bannerData);
         return response.data;
     },
     patch: async (id, bannerData) => {
@@ -20,9 +18,7 @@ export const bannerAPIs = {
         return response.data;
     },
     patchImage: async (id, imageData) => {
-        const response = await api.patch(`/banner/update-banner-image/${id}`, imageData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const response = await api.patch(`/banner/update-banner-image/${id}`, imageData);
         return response.data;
     },
     delete: async (id) => {

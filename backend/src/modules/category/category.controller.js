@@ -25,7 +25,7 @@ const deleteCategory = async (req, res) => {
             message: "Category deleted successfully"
         });
     } catch (error) {
-        return res.status(500).json({
+        return res.status(error.message === "Category not found" ? 404 : 500).json({
             success: false,
             message: "Error deleting category",
             error: error.message

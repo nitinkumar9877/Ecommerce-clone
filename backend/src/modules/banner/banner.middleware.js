@@ -50,7 +50,7 @@ const bannerLimit = async (req, res, next) => {
     if (bannerCount >= 5) {
         const error = new Error("Maximum banner limit reached");
         error.statusCode = 409;
-        return res.status(403).json({
+        return res.status(409).json({
             success: false,
             message: "Maximum banner limit reach"
         })
@@ -62,7 +62,7 @@ const findBanner = async (req, res, next) => {
     const id = req.params.id;
     const banner = await BannerModel.findById(id);
     if (!banner) {
-        return res.status(400).json({
+        return res.status(404).json({
             success: false,
             message: "Banner not found to update"
         })

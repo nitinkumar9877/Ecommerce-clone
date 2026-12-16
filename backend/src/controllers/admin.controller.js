@@ -33,7 +33,7 @@ const sellerApprovedFromAdmin = async (req, res) => {
         if (isApproved) {
             const updatedUser = await userModel.findByIdAndUpdate(sellerUser._id, { isApproved: false }, { new: true });
 
-            return res.status(400).json({
+            return res.status(200).json({
                 success: false,
                 message: "seller Account is already approved, so now it is unapproved",
                 data: updatedUser
@@ -79,7 +79,7 @@ const getAllsellers = async (req, res) => {
         })
     } catch (error) {
         printCatchError(error);
-        return res.status(400).json({
+        return res.status(500).json({
             success: false,
             message: "Error during fetching data",
             error: error.message
@@ -109,7 +109,7 @@ const getAllUsers = async (req, res) => {
         })
     } catch (error) {
         printCatchError(error);
-        return res.status(400).json({
+        return res.status(500).json({
             success: false,
             message: "Error during fetching data",
             error: error.message
@@ -138,19 +138,19 @@ const generateNewCategory = async (req, res) => {
             description
         });
         if (!response) {
-            return res.status(400).json({
+            return res.status(500).json({
                 success: false,
                 message: "fail to create category"
             });
         };
-        return res.status(200).json({
+        return res.status(201).json({
             success: true,
             message: "New Category create successfully",
             category: response
         })
     } catch (error) {
         printCatchError(error);
-        return res.status(400).json({
+        return res.status(500).json({
             success: false,
             message: "fail to create category",
             error: error.message
@@ -177,7 +177,7 @@ const isApproveCategory = async (req, res) => {
     if (category.isApprove) {
         const response = await CategoryModel.findByIdAndUpdate(categoryId, { isApprove: false }, { new: true });
         if (!response) {
-            return res.status(400).json({
+            return res.status(404).json({
                 success: false,
                 message: "not able to update the approve"
             })
@@ -190,7 +190,7 @@ const isApproveCategory = async (req, res) => {
     } else {
         const response = await CategoryModel.findByIdAndUpdate(categoryId, { isApprove: true }, { new: true });
         if (!response) {
-            return res.status(400).json({
+            return res.status(404).json({
                 success: false,
                 message: "not able to update the approve"
             })

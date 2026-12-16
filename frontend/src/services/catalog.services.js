@@ -21,9 +21,7 @@ export const productAPIs = {
         return response.data;
     },
     create: async (productData) => {
-        const response = await api.post('/products/create-product', productData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const response = await api.post('/products/create-product', productData);
         return response.data;
     },
 };

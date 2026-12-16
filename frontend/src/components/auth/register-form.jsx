@@ -3,13 +3,14 @@
 import { useState } from 'react'
 import styles from '../styles/register-form.module.scss'
 import { FiMail, FiLock, FiUser, FiEye, FiEyeOff, FiCheck, FiAlertCircle, FiArrowRight } from 'react-icons/fi'
+import Link from 'next/link';
 
 const passwordRules = [
     { label: 'At least 8 characters', test: (v) => v.length >= 8 },
     { label: 'One uppercase letter', test: (v) => /[A-Z]/.test(v) },
     { label: 'One lowercase letter', test: (v) => /[a-z]/.test(v) },
     { label: 'One number', test: (v) => /[0-9]/.test(v) },
-    { label: 'One special character', test: (v) => /[!@#$%^&*]/.test(v) },
+    { label: 'One special character', test: (v) => /[@$!%*?&]/.test(v) },
 ]
 
 const initialErrors = {
@@ -43,17 +44,23 @@ export default function RegisterForm({ onRegister }) {
     const validateField = (name, value, password = formData.password) => {
         switch (name) {
             case 'username':
-                return value.trim().length < 3 ? 'Username must be at least 3 characters' : ''
+                return value.trim().length < 3 || value.trim().length > 30
+                    ? 'Username must be between 3 and 30 characters'
+                    : ''
             case 'name':
-                return value.trim().length < 2 ? 'Name must be at least 2 characters' : ''
+                return value.trim().length < 3 || value.trim().length > 100
+                    ? 'Name must be between 3 and 100 characters'
+                    : ''
             case 'email':
-                return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? 'Enter a valid email address' : ''
+                return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? 'Enter a valid email address' : ''
             case 'password':
                 if (value.length === 0) return 'Password is required'
                 const failed = passwordRules.filter(r => !r.test(value))
                 return failed.length > 0 ? `Must include: ${failed.map(r => r.label).join(', ')}` : ''
             case 'phoneNum':
-                return !/^\+?[0-9\s()-]{7,20}$/.test(value.trim()) ? 'Enter a valid phone number' : ''
+                return !/^[0-9]{10}$/.test(value.trim())
+                    ? 'Phone number must contain exactly 10 digits'
+                    : ''
             case 'confirmPassword':
                 return value !== password ? 'Passwords do not match' : ''
             case 'terms':
@@ -67,6 +74,7 @@ export default function RegisterForm({ onRegister }) {
         const { name, value, type, checked } = e.target
         const newValue = type === 'checkbox' ? checked : value
         setFormData(prev => ({ ...prev, [name]: newValue }))
+        setServerError('')
 
         if (touched[name]) {
             setErrors(prev => ({ ...prev, [name]: validateField(name, newValue) }))
@@ -111,6 +119,7 @@ export default function RegisterForm({ onRegister }) {
 
         setIsSubmitting(true);
         setSubmitStatus(null);
+        setServerError('');
 
         // Do not send confirmPassword or terms to the backend.
         const payload = {
@@ -136,10 +145,6 @@ export default function RegisterForm({ onRegister }) {
             });
             setTouched({});
         } catch (error) {
-            console.error("Registration failed:", error);
-            setSubmitStatus("error");
-            console.error("Registration failed:", error.response?.data || error);
-
             const data = error.response?.data;
             const message =
                 (typeof data === 'string' ? data : data?.error || data?.message) ||
@@ -167,7 +172,7 @@ export default function RegisterForm({ onRegister }) {
                 {submitStatus === 'success' && (
                     <div className={styles.successMessage} role="alert">
                         <FiCheck className={styles.successIcon} size={20} aria-hidden="true" />
-                        <span>Account created successfully! Redirecting to login...</span>
+                        <span>Account created successfully.</span>
                     </div>
                 )}
 
@@ -196,6 +201,7 @@ export default function RegisterForm({ onRegister }) {
                                     className={`${styles.input} ${touched.username && errors.username ? styles.inputError : ''}`}
                                     placeholder="yourusername"
                                     autoComplete="username"
+                                    maxLength={30}
                                     disabled={isSubmitting}
                                     aria-invalid={touched.username && !!errors.username}
                                     aria-describedby={touched.username && errors.username ? 'username-error' : undefined}
@@ -224,6 +230,7 @@ export default function RegisterForm({ onRegister }) {
                                     className={`${styles.input} ${touched.name && errors.name ? styles.inputError : ''}`}
                                     placeholder="Your full name"
                                     autoComplete="name"
+                                    maxLength={100}
                                     disabled={isSubmitting}
                                     aria-invalid={touched.name && !!errors.name}
                                     aria-describedby={touched.name && errors.name ? 'name-error' : undefined}
@@ -281,6 +288,8 @@ export default function RegisterForm({ onRegister }) {
                                 className={`${styles.input} ${touched.phoneNum && errors.phoneNum ? styles.inputError : ''}`}
                                 placeholder="e.g., 9876543210"
                                 autoComplete="tel"
+                                inputMode="numeric"
+                                maxLength={10}
                                 disabled={isSubmitting}
                                 aria-invalid={touched.phoneNum && !!errors.phoneNum}
                                 aria-describedby={touched.phoneNum && errors.phoneNum ? 'phoneNum-error' : undefined}
@@ -404,7 +413,7 @@ export default function RegisterForm({ onRegister }) {
                                 aria-describedby={touched.terms && errors.terms ? 'terms-error' : undefined}
                             />
                             <label htmlFor="terms" className={styles.checkboxLabel}>
-                                I agree to the <a href="/terms" className={styles.link}>Terms of Service</a> and <a href="/privacy" className={styles.link}>Privacy Policy</a>
+                                I agree to the <Link href="/terms" className={styles.link}>Terms of Service</Link> and <Link href="/privacy" className={styles.link}>Privacy Policy</Link>
                                 <span className={styles.required} aria-hidden="true">*</span>
                             </label>
                         </div>
@@ -436,7 +445,7 @@ export default function RegisterForm({ onRegister }) {
                 </form>
 
                 <footer className={styles.footer}>
-                    <p>Already have an account? <a href="/login" className={styles.link}>Sign in</a></p>
+                    <p>Already have an account? <Link href="/login" className={styles.link}>Sign in</Link></p>
                 </footer>
             </div>
         </section>

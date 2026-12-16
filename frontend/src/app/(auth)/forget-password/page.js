@@ -1,17 +1,21 @@
 "use client"
-import styles from '../../../components/styles/user-register.module.scss';
-import AuthLeftDesign from '../../../components/auth/auth-left-design.module.jsx';
-import { authAPIs } from '../../../services/auth.services.js';
-import LoginForm from '@/components/auth/login-form';
-export default function LoginAccount() {
-    const handleLogin = async (formData) => {
-        await authAPIs.login(formData);
-    };
+import Link from 'next/link';
+import formStyles from '../../../components/styles/register-form.module.scss';
+
+export default function ForgetPasswordPage() {
     return (
-        <div className={styles['wrapper']}>
-            <h1>This is not completed i have just designed the basic layout</h1>
-            <AuthLeftDesign />
-            <LoginForm onLogin={handleLogin} />;
+        <div className={formStyles.wrapper}>
+            <section className={formStyles.card}>
+                <h1 className={formStyles.title}>Password recovery is not available</h1>
+                <p className={formStyles.subtitle}>
+                    Forgot-password recovery is not available yet. The backend supports
+                    password changes for authenticated users, but this frontend does not
+                    include a password-change screen.
+                </p>
+                <p className={formStyles.footer}>
+                    <Link href="/login" className={formStyles.link}>Return to sign in</Link>
+                </p>
+            </section>
         </div>
     )
 }

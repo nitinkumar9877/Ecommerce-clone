@@ -1,51 +1,57 @@
-'use client';
-
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { FiAlertCircle } from 'react-icons/fi';
-import { authAPIs } from '@/services/auth.services';
-import styles from './management.module.scss';
-
+"use client";
+import Link from "next/link";
+import { FiAlertCircle } from "react-icons/fi";
+import { useAuth } from "@/context/auth-context";
+import styles from "./management.module.scss";
 export default function RoleGate({ role, children }) {
-    const [access, setAccess] = useState('checking');
 
-    useEffect(() => {
-        let active = true;
-        authAPIs.refreshToken()
-            .then((result) => {
-                if (active) setAccess(result.role === role ? 'allowed' : 'denied');
-            })
-            .catch(() => {
-                if (active) setAccess('unauthenticated');
-            });
+    const { user, authStatus, isAuthenticated } = useAuth();
 
-        return () => {
-            active = false;
-        };
-    }, [role]);
-
-    if (access === 'checking') {
-        return <main className={styles.page}><p className={styles.loading}>Checking access...</p></main>;
+    // Wait until session restoration finishes.
+    if (authStatus === "loading") {
+        return (
+            <main className={styles.page}>
+                <p className={styles.loading}>
+                    Checking access...
+                </p>
+            </main>
+        );
     }
 
-    if (access !== 'allowed') {
-        const message = access === 'denied'
-            ? `This page is available to ${role}s only.`
-            : 'Please sign in with an authorized account to continue.';
-
+    // User is not authenticated.
+    if (!isAuthenticated) {
         return (
             <main className={styles.page}>
                 <section className={styles.notice}>
-                    <FiAlertCircle aria-hidden="true" />
+                    <FiAlertCircle />
                     <div>
                         <h1>Access required</h1>
-                        <p>{message}</p>
-                        <Link className={styles.button} href="/login">Go to sign in</Link>
+                        <p>Please sign in to continue.</p>
+                        <Link className={styles.button} href="/login" >
+                            Go to sign in
+                        </Link>
                     </div>
                 </section>
             </main>
         );
     }
 
+    // Check user role.
+    if (user?.role !== role) {
+        return (
+            <main className={styles.page}>
+                <section className={styles.notice}>
+                    <FiAlertCircle />
+                    <div>
+                        <h1>Access denied</h1>
+                        <p>This page is available to {role}s only. </p>
+                        <Link className={styles.button} href="/" >
+                            Go to home
+                        </Link>
+                    </div>
+                </section>
+            </main>
+        );
+    }
     return children;
 }

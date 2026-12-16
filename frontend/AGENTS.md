@@ -127,9 +127,9 @@ Routes are resolved from `src/app`. Files named `page.js` create routes.
 - Loads Geist and Geist Mono with `next/font/google`.
 - Adds font CSS variables to `<html>`.
 - Sets page metadata to the create-next-app title and description (still generic).
-- Renders all route content inside `<body>`.
+- Renders all route content inside a client-side `AuthProvider` in `<body>`.
 
-This is a server layout and does not manage auth state or redirects. There is no root-level header or dashboard shell.
+The provider restores sessions through the backend-managed refresh-token cookie. The server layout itself does not read tokens or perform auth redirects. There is no root-level header or dashboard shell.
 
 ### Home route
 
@@ -145,18 +145,18 @@ Parentheses denote route groups. They organize files without adding URL segments
 | `/login` | `src/app/(auth)/login/page.js` | Login form and API call |
 | `/user-register` | `src/app/(auth)/user-register/page.js` | Shared registration form wired to customer registration |
 | `/seller-register` | `src/app/(auth)/seller-register/page.js` | Shared registration form wired to seller registration |
-| `/forget-password` | `src/app/(auth)/forget-password/page.js` | Incomplete placeholder; it still displays login UI |
+| `/forget-password` | `src/app/(auth)/forget-password/page.js` | Informational page; password recovery is not available |
 | `/admin` | `src/app/(dashboard)/admin/page.js` | Admin dashboard links, guarded in the client |
 | `/admin/sellers` | `src/app/(dashboard)/admin/sellers/page.js` | Admin-only seller list, details, approval toggle |
 | `/admin/categories` | `src/app/(dashboard)/admin/categories/page.js` | Admin category create/delete and public category list |
-| `/banners` | `src/app/(dashboard)/banners/page.js` | Banner management list; API enforces admin access |
-| `/banners/new` | `src/app/(dashboard)/banners/new/page.js` | Banner creation; route attempts session refresh |
-| `/banners/[id]` | `src/app/(dashboard)/banners/[id]/page.js` | Banner content/image update or delete |
-| `/header` | `src/app/(dashboard)/header/page.js` | Header settings form; no frontend role gate |
+| `/banners` | `src/app/(dashboard)/banners/page.js` | Admin-gated banner management list |
+| `/banners/new` | `src/app/(dashboard)/banners/new/page.js` | Admin-gated banner creation |
+| `/banners/[id]` | `src/app/(dashboard)/banners/[id]/page.js` | Admin-gated banner content/image update or delete |
+| `/header` | `src/app/(dashboard)/header/page.js` | Admin-gated header settings form |
 | `/seller/products/new` | `src/app/(dashboard)/seller/products/new/page.js` | Seller product creation form |
 | `/seller/[id]` | `src/app/(shop)/seller/[id]/page.jsx` | Public profile for approved, active sellers |
 
-Parenthesized route groups do not add URL segments. Admin/seller routes use `RoleGate`; banner pages only attempt token refresh and rely on protected backend APIs for authorization. The header manager route is not guarded in the frontend.
+Parenthesized route groups do not add URL segments. Admin/seller management routes use `RoleGate`; these client-side checks improve UX but do not replace backend authorization.
 
 ## Auth architecture
 
@@ -164,7 +164,7 @@ The auth flow is layered:
 
 ```text
 Auth route page
-  -> passes an operation callback
+  -> AuthContext or registration callback
   -> LoginForm or RegisterForm
   -> auth.services.js
   -> api.service.js shared Axios instance
@@ -175,12 +175,11 @@ Auth route page
 
 Auth route pages use `"use client"` and act as adapters:
 
-- Login calls `authAPIs.login(formData)`.
-- Customer registration calls `authAPIs.register(formData)`.
-- Seller registration calls `authAPIs.registerSeller(formData)`.
+- Login calls `useAuth().login(formData)` and navigates home after success.
+- Customer and seller registration call the corresponding auth service, store the returned access token and user through `setSession`, and navigate home.
 - The pages also compose `AuthLeftDesign` and the appropriate form.
 
-There is currently no auth context, Redux store, global token state, cookie parser, or centralized redirect manager. `RoleGate` is a client-side role check for selected pages, not server-side route protection.
+`AuthProvider` owns auth state and the in-memory access token. The frontend never reads the refresh-token cookie. `RoleGate` is a client-side role check for selected pages, not server-side route protection.
 
 ### Login flow
 
@@ -195,11 +194,11 @@ There is currently no auth context, Redux store, global token state, cookie pars
 7. Trims the email and calls `onLogin({ email, password })`.
 8. Disables fields and the submit button while the callback is pending.
 9. Shows success or extracts an API error.
-10. Clears the form after success but does not navigate or update global auth state.
+10. The shared auth context stores the access token in memory and the page navigates home.
 
 Password visibility is local state, toggled by an accessible icon button.
 
-The login footer links to `/register`, but that route does not exist; the actual customer registration route is `/user-register`.
+The login footer links to the existing `/user-register` route.
 
 ### Registration flow
 
@@ -226,7 +225,7 @@ On submit:
 7. Success and server-error feedback are displayed.
 8. Form state clears after success.
 
-The success UI says “Redirecting to login...”, but no redirect is implemented.
+Customer/seller registration stores the returned session in memory and navigates home after success.
 
 ### Validation rules
 
@@ -234,11 +233,11 @@ Frontend registration rules:
 
 | Field | Frontend behavior |
 |---|---|
-| Username | Trimmed length at least 3 |
-| Name | Trimmed length at least 2 |
+| Username | Trimmed length 3-30 |
+| Name | Trimmed length 3-100 |
 | Email | Basic email regex |
 | Password | 8+ characters, uppercase, lowercase, number, and special character |
-| Phone | Optional `+`, 7–20 characters containing digits, spaces, parentheses, or hyphens |
+| Phone | Exactly 10 digits |
 | Confirm password | Exact match with password |
 | Terms | Checkbox must be selected |
 
@@ -252,7 +251,7 @@ The password meter evaluates five rules:
 
 It has five bars and labels from `Very Weak` through `Very Strong`.
 
-Backend Zod validation remains authoritative. It currently differs from the frontend: name requires 3–100 characters, username requires 3–30 characters, and phone must contain exactly 10 digits.
+Backend Zod validation remains authoritative; the frontend registration limits mirror its username, name, password, and phone constraints.
 
 ### Shared brand component
 
@@ -278,7 +277,10 @@ The headline currently says to create an account even when reused on login.
 - Falls back to `https://ecommerce-clone-24oo.onrender.com/api/`.
 - Adds a trailing slash if missing.
 - Sets `withCredentials: true` so browser requests can send/receive backend cookies.
-- Sets `Content-Type: application/json`.
+- Lets Axios choose JSON or multipart headers so browser-generated multipart boundaries are preserved.
+- Adds the in-memory access token as an Authorization Bearer header except on public auth and refresh requests.
+- On a protected 401, shares one refresh request, stores its access token in memory, and retries the failed request once.
+- On refresh failure, clears the in-memory token and notifies `AuthContext`.
 
 The auth service methods use leading `/auth/...` paths. When changing URL composition, verify the final URL with and without a trailing slash.
 
@@ -293,10 +295,11 @@ The auth service methods use leading `/auth/...` paths. When changing URL compos
 - `logout()` → `POST /auth/logout`
 - `refreshToken()` → `POST /auth/gen-new-access-token`
 - `resetPassword(formData)` → `POST /auth/reset-password`
+- `user()` → `GET /auth/me`
 
 The backend auth routes match these endpoints. Customer registration uses role `customer`; seller registration uses role `seller`.
 
-The backend manages auth cookies. The frontend does not read or store token values directly. Some protected pages explicitly call `refreshToken`; this is not centralized refresh orchestration. There is no global Axios interceptor, auth context, or application-wide session restoration.
+The backend manages refresh-token cookies. The frontend stores only access tokens in the in-memory token manager. `AuthProvider` calls `refreshToken()` on app load and fetches `/auth/me` when the refresh response does not include user data. Password changes require an authenticated session; the backend does not expose a forgotten-password recovery endpoint.
 
 ### Expected backend register payload
 
@@ -316,7 +319,9 @@ Expected success shape:
 {
   success: true,
   message: "string",
-  role: "customer" | "seller" | "admin"
+  role: "customer" | "seller" | "admin",
+  accessToken: "string",
+  user: { id: "string", name: "string", email: "string", role: "string" }
 }
 ```
 
@@ -471,13 +476,13 @@ State:
 
 ### Storefront components
 
-- `HeaderDisplay` fetches header content, shows configured logo/nav/auth links, and exposes a mobile menu. On API failure or missing data it renders nothing.
+- `HeaderDisplay` fetches header content, shows configured logo/nav/auth links, exposes a mobile menu, and switches to sign-out while authenticated. On API failure or missing data it renders nothing.
 - `BannerDisplay` fetches published banners, displays one image-led hero at a time, auto-advances every five seconds when there are at least two banners and reduced motion is not requested, and supports manual arrows/dots.
 - `ProductCatalog` fetches products and categories in parallel, filters the in-memory product list by search text/category, and renders product cards, loading skeletons, and empty/error states. It has no product-detail or cart action.
 
 ### Admin and seller components
 
-- `RoleGate` calls `authAPIs.refreshToken()` and compares the returned role to its `role` prop. It renders a checking state, an access message/sign-in link, or its children.
+- `RoleGate` uses the shared auth context and compares the user's role to its `role` prop. It renders a checking state, an access message/sign-in link, or its children.
 - `AdminHome` links to seller, category, and banner management.
 - `SellerManager` loads sellers, loads seller details on demand, and calls the approval endpoint. Approval is a backend toggle, not an idempotent “set status” call.
 - `CategoryManager` creates and deletes categories and updates the local list after success.
@@ -527,24 +532,14 @@ No current source file imports them. They are not known storefront assets.
 
 Agents changing the frontend must account for these facts:
 
-- `/forget-password` is not implemented and renders a heading plus `LoginForm`; it is not a reset-password flow.
-- `/login` links to nonexistent `/register`; use `/user-register` until a canonical alias exists.
-- `/login` currently references an undefined `isLoggin()` function inside `useEffect`; remove or replace that check and route logic so the login page does not produce a runtime `ReferenceError`.
-- Seller and customer registration pages end JSX children with stray semicolon text in their return output (`<... />;`). Remove the stray semicolon to keep rendering and lint behavior clean.
+- `/forget-password` is informational only. The backend supports password changes for authenticated users, not unauthenticated recovery.
 - Terms and privacy links point to nonexistent `/terms` and `/privacy`.
-- Registration says it redirects but does not.
-- Login success does not navigate or update shared auth state.
 - Auth left-panel copy says account creation on login.
 - `RoleGate` is client-only and protects only pages that use it; it is not a replacement for backend authorization.
-- Banner create/edit pages refresh a session but do not check for the admin role in the frontend. The backend banner APIs must enforce admin authorization.
-- The header settings page has no frontend role gate; its write API must enforce admin authorization.
 - The backend seller-details route is not protected by auth middleware in the current route table. A frontend admin gate does not secure that endpoint.
 - Admin registration exists in the service only.
-- Logout and reset-password methods exist but have no mounted UI. Refresh is used by `RoleGate` and banner route pages.
-- Frontend validation differs from backend Zod validation for name and phone.
-- There is no global API error/refresh interceptor.
+- An authenticated password-change form is not mounted. The header exposes logout.
 - `page.module.css` is unused.
-- The header manager imports `../styles/header-manager.module.scss` from `components/admin/header/`, while the stylesheet is in `components/styles/`; this unresolved import currently blocks `next build`.
 - Category/product forms depend on their backend middleware/contracts. Confirm those handlers work before diagnosing an API failure as a frontend rendering problem.
 - Root layout metadata still says “Create Next App”.
 

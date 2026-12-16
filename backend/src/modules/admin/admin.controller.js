@@ -22,7 +22,7 @@ const getSellerById = async (req, res) => {
             seller
         });
     } catch (error) {
-        res.status(500).json({
+        res.status(error.message === "Seller not found" ? 404 : 500).json({
             success: false,
             message: "Internal server error",
             error: error.message
@@ -41,7 +41,7 @@ const isApprovedSeller = async (req, res) => {
         });
     }
     catch (error) {
-        res.status(500).json({
+        res.status(error.message === "Seller not found" ? 404 : 500).json({
             success: false,
             message: "Internal server error",
             error: error.message

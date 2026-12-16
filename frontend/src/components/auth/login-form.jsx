@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import styles from '../styles/register-form.module.scss'
 import { FiMail, FiLock, FiEye, FiEyeOff, FiCheck, FiAlertCircle, FiArrowRight } from 'react-icons/fi'
-
+import Link from 'next/link';
 const initialData = { email: '', password: '' }
 
 const validateField = (name, value) => {
@@ -173,7 +173,7 @@ export default function LoginForm({ onLogin }) {
                 </form>
 
                 <footer className={styles.footer}>
-                    <p>Don&apos;t have an account? <a href="/register" className={styles.link}>Create one</a></p>
+                    <p>Don&apos;t have an account? <Link href="/user-register" className={styles.link}>Create one</Link></p>
                 </footer>
             </div>
         </section>

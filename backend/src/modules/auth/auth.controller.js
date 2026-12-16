@@ -8,7 +8,7 @@ const registerUser = async (req, res) => {
         const user = await registerAccount(req.data, role, isApproved);
         const deviceId = ensureDeviceIdCookie(res, req);
         const accessToken = await createSession(user, req, res, deviceId)
-        return res.status(200).json({
+        return res.status(201).json({
             success: true,
             message: AUTH_MESSAGES.REGISTER_SUCCESS,
             role: user.role,
@@ -21,7 +21,9 @@ const registerUser = async (req, res) => {
             }
         })
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            [AUTH_MESSAGES.EMAIL_EXISTS, AUTH_MESSAGES.PHONE_EXISTS].includes(error.message) ? 409 : 500
+        ).json({
             success: false,
             message: AUTH_MESSAGES.CREATE_ACCOUNT_ERROR,
             error: error.message
@@ -36,7 +38,7 @@ const registerSeller = async (req, res) => {
         const user = await registerAccount(req.data, role, isApproved);
         const deviceId = ensureDeviceIdCookie(res, req);
         const accessToken = await createSession(user, req, res, deviceId)
-        return res.status(200).json({
+        return res.status(201).json({
             success: true,
             message: AUTH_MESSAGES.REGISTER_SUCCESS,
             role: user.role,
@@ -49,7 +51,9 @@ const registerSeller = async (req, res) => {
             }
         })
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            [AUTH_MESSAGES.EMAIL_EXISTS, AUTH_MESSAGES.PHONE_EXISTS].includes(error.message) ? 409 : 500
+        ).json({
             success: false,
             message: AUTH_MESSAGES.CREATE_ACCOUNT_ERROR,
             error: error.message
@@ -64,7 +68,7 @@ const registerAdmin = async (req, res) => {
         const user = await registerAccount(req.data, role, isApproved);
         const deviceId = ensureDeviceIdCookie(res, req);
         const accessToken = await createSession(user, req, res, deviceId)
-        return res.status(200).json({
+        return res.status(201).json({
             success: true,
             message: AUTH_MESSAGES.REGISTER_SUCCESS,
             role: user.role,
@@ -77,7 +81,9 @@ const registerAdmin = async (req, res) => {
             }
         })
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            [AUTH_MESSAGES.EMAIL_EXISTS, AUTH_MESSAGES.PHONE_EXISTS].includes(error.message) ? 409 : 500
+        ).json({
             success: false,
             message: AUTH_MESSAGES.CREATE_ACCOUNT_ERROR,
             error: error.message
@@ -103,7 +109,9 @@ const login = async (req, res) => {
             }
         })
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message === AUTH_MESSAGES.USER_NOT_EXIT || error.message === AUTH_MESSAGES.PASSWORD_ERROR ? 401 : 500
+        ).json({
             success: false,
             message: AUTH_MESSAGES.LOGIN_ACCOUNT_ERROR,
             error: error.message
@@ -137,7 +145,7 @@ const genNewAccessToken = async (req, res) => {
             accessToken
         });
     } catch (error) {
-        return res.status(400).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to generate new access token",
             error: error.message
@@ -171,7 +179,7 @@ const resetPassword = async (req, res) => {
             role: user.role
         });
     } catch (error) {
-        return res.status(400).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to reset the password",
             error: error.message

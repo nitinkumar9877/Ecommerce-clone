@@ -9,7 +9,7 @@ const createOrUpdateHeader = async (req, res) => {
             data: header,
         });
     } catch (error) {
-        return res.status(400).json({
+        return res.status(error.message === "Logo image is required" ? 400 : 500).json({
             success: false,
             message: "Error updating header",
             error: error.message,
@@ -26,7 +26,7 @@ const getMyHeader = async (req, res) => {
             data: header,
         });
     } catch (error) {
-        return res.status(400).json({
+        return res.status(500).json({
             success: false,
             message: "Error fetching header",
             error: error.message,

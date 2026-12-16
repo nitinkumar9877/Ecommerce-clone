@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { FiMenu, FiSearch, FiShoppingBag } from 'react-icons/fi';
 import { headerAPIs } from '@/services/header.services';
+import { useAuth } from '@/context/auth-context';
 import styles from '../styles/header.module.scss';
 
 const authRouteByKey = {
@@ -17,6 +18,8 @@ const authRouteByKey = {
 export default function HeaderDisplay() {
     const [header, setHeader] = useState(null);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [logoutError, setLogoutError] = useState('');
+    const { authStatus, isAuthenticated, logout } = useAuth();
 
     useEffect(() => {
         let active = true;
@@ -40,6 +43,16 @@ export default function HeaderDisplay() {
     if (!header) {
         return null;
     }
+
+    const handleLogout = async () => {
+        setLogoutError('');
+        try {
+            await logout();
+        } catch {
+            setLogoutError('Your local session ended, but the server could not confirm logout.');
+        }
+    };
+
     const visibleLinks = (header.navLinks || []).filter((link) => link.isVisible);
     const authLinks = header.authLinks || [];
     return (
@@ -79,7 +92,15 @@ export default function HeaderDisplay() {
                     <span className={styles.visuallyHidden}>Search</span>
                     <input type="search" placeholder={header.searchPlaceholder || 'Search products...'} />
                 </label>
-                {authLinks.map((link) => (
+                {authStatus === 'loading' ? null : isAuthenticated ? (
+                    <button
+                        type="button"
+                        className={`${styles.secondaryAction} ${styles.logoutButton}`}
+                        onClick={handleLogout}
+                    >
+                        Sign out
+                    </button>
+                ) : authLinks.map((link) => (
                     <Link
                         key={link.key}
                         href={authRouteByKey[link.key] || link.path}
@@ -88,6 +109,7 @@ export default function HeaderDisplay() {
                         {link.label}
                     </Link>
                 ))}
+                {logoutError && <p className={styles.logoutError} role="alert">{logoutError}</p>}
             </div>
         </header>
     );

@@ -753,14 +753,16 @@ There is no single standard response shape. Auth, banner, product, category, sel
 
 Typical status choices:
 
-- 400: validation or operation failure;
-- 401: missing/invalid/expired JWT;
+- 200: successful reads, updates, and deletes that return a response body;
+- 201: successful resource creation;
+- 400: malformed request data or invalid operation input;
+- 401: missing/invalid/expired JWT or invalid login credentials;
+- 409: duplicate account details or another resource/state conflict, including the banner limit;
 - 403: role or ownership denial;
 - 404: missing entity;
-- 409/403: banner limit variations;
 - 500: unexpected database or service failure.
 
-Banner and other modules sometimes use inconsistent success types or status codes. Preserve compatibility unless intentionally changing the API contract.
+Use the status that describes the outcome rather than a generic 200/400/500. Keep validation failures distinct from authorization failures, missing resources, conflicts, and unexpected server errors. Preserve existing response bodies and route behavior when correcting a status code.
 
 ## Current implementation caveats
 
@@ -780,7 +782,7 @@ Treat these as facts that need deliberate fixes:
 - `src/app.js` mounts the legacy router only as commented-out code.
 - Category middleware calls `.validate(...)` on a Zod schema.
 - Product route declares its delete route twice.
-- Product update-content controller uses 201 for a successful detail update and sets `success: false`.
+- Product update-content controller uses `success: false` for a successful detail update.
 - Product delete controller incorrectly reports `success: true` on some 500 errors.
 - `fetchSellerActiveProducts` finds products but does not return them to the HTTP controller.
 - Files middleware exact MIME allowlist and 2 MB limit are incomplete due to implementation details.
@@ -791,7 +793,7 @@ Treat these as facts that need deliberate fixes:
 - Active seller `getSellerById` and public lookup may be inconsistent about active/approved account requirements.
 - Admin `get-seller/:id` route has no authentication or role middleware.
 - Banner list code returns a Mongoose query rather than always awaiting it before some paths.
-- Banner count middleware sets 409 and then sends 403.
+- Banner count middleware returns 409 when the configured banner limit is reached.
 - Banner and many controllers log caught errors directly.
 - Header logo replacement, now implemented in the service, must still be paired with correct Zod multipart parsing and cleanup behavior.
 - Legacy `post.routes.js` and `src/controllers/` contain additional undeclared values, typos, incomplete wishlist/delete/forget-password logic, and incorrect response assumptions.

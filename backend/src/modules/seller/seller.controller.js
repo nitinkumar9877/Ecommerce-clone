@@ -11,7 +11,9 @@ const getSellerById = async (req, res) => {
             seller
         })
     } catch (error) {
-        return res.status(500).json({
+        return res.status(
+            error.message === "Seller id is require" ? 400 : error.message === "Fail to fetch seller Account" ? 404 : 500
+        ).json({
             success: false,
             message: "Fail to fetch Seller accounts",
             error: error.message
@@ -34,7 +36,9 @@ const getApprovedSeller = async (req, res) => {
             seller
         })
     } catch (error) {
-        return res.status(500).json({
+        return res.status(
+            error.message === "Seller id is require" ? 400 : error.message === "Fail to fetch seller Account" || error.message === "fail to fetch seller details...!" ? 404 : 500
+        ).json({
             success: false,
             message: "Fail to fetch Seller accounts",
             error: error.message
