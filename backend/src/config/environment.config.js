@@ -33,6 +33,30 @@ if (!process.env.IMAGEKIT_URL_ENDPOINT_URL) {
     throw new Error("IMAGEKIT_URL_ENDPOINT_URL is not define in the environment varibale");
 };
 
+if (!process.env.EMAIL_HOST) {
+    throw new Error("EMAIL_HOST is not define in the environment variable");
+};
+
+if (!process.env.EMAIL_PORT) {
+    throw new Error("EMAIL_PORT is not define in the environment variable");
+};
+
+if (!process.env.EMAIL_USER) {
+    throw new Error("EMAIL_USER is not define in the environment variable");
+};
+
+if (!process.env.EMAIL_PASSWORD) {
+    throw new Error("EMAIL_PASSWORD is not define in the environment variable");
+};
+
+if (!process.env.EMAIL_FROM) {
+    throw new Error("EMAIL_FROM is not define in the environment variable");
+};
+
+if (!process.env.ENCRYPTION_METHOD) {
+    throw new Error("ENCRYPTION_METHOD is not define in the environment variable");
+};
+
 const configData = {
     PORT: process.env.PORT,
     NODE_ENV: process.env.NODE_ENV,
@@ -41,7 +65,13 @@ const configData = {
     MONGO_URI: process.env.MONGODBURL,
     IMAGEKIT_PUBLIC_KEY: process.env.IMAGEKIT_PUBLIC_KEY,
     IMAGEKIT_PRIVATE_KEY: process.env.IMAGEKIT_PRIVATE_KEY,
-    IMAGEKIT_URL_ENDPOINT_URL: process.env.IMAGEKIT_URL_ENDPOINT_URL
+    IMAGEKIT_URL_ENDPOINT_URL: process.env.IMAGEKIT_URL_ENDPOINT_URL,
+    EMAIL_HOST: process.env.EMAIL_HOST,
+    EMAIL_PORT: process.env.EMAIL_PORT,
+    EMAIL_USER: process.env.EMAIL_USER,
+    EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+    ENCRYPTION_METHOD: process.env.ENCRYPTION_METHOD,
 };
 
 module.exports = configData;

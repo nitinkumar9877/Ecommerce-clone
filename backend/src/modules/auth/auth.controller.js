@@ -1,5 +1,16 @@
 const { AUTH_MESSAGES } = require("./auth.constants.js")
-const { registerAccount, createSession, loginAccount, logoutAccount, compaireOldAndUserPassword, setNewPassword, ensureDeviceIdCookie } = require('./auth.service.js')
+const { registerAccount,
+    createSession,
+    loginAccount,
+    logoutAccount,
+    compaireOldAndUserPassword,
+    setNewPassword,
+    ensureDeviceIdCookie,
+    generateAndSendOtp,
+    saveOtpInDb
+} = require('./auth.service.js')
+const { verifyOtp } = require("./utils/otp.utils.js");
+const PasswordForgetModel = require("../../model/password-reset.model.js");
 
 const registerUser = async (req, res) => {
     try {
@@ -205,40 +216,87 @@ const getMe = async (req, res) => {
     }
 };
 
-{
-    // const forgetPassword = async (req, res) => {           // not complete these controller function 
-    //     // Implementation for forget password logic
-    //     const { userId, password } = req.body;
+const forgotPasswordOtp = async (req, res) => {
+    try {
+        const { email } = req.body;
+        const otp = await generateAndSendOtp(req, res);
+        const deviceId = ensureDeviceIdCookie(res, req);
+        const requestId = await saveOtpInDb(req, res, otp, deviceId);
+        return res.status(200).json({
+            success: true,
+            message: "OTP sent successfully",
+            data: otp, // You may want to include additional info if needed,
+            requestId
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to send OTP",
+            error: error.message
+        });
+    }
+};
 
-    //     if (!password || password.length < 8) {
-    //         return res.status(400).json({
-    //             success: false,
-    //             message: "Password is missing or password must be atleast 8 character long"
-    //         })
-    //     };
-    //     const salt = await bcrypt.genSalt(12);
-    //     const hashPassword = await bcrypt.hash(password, salt);
-    //     try {
-    //         const updatedUserPassword = await userModel.findByIdAndUpdate(user._id, { password: hashPassword }, { new: true });
-    //         if (!updatedUserPassword) {
-    //             return res.status(500).json({
-    //                 success: false,
-    //                 message: "Fail to update password"
-    //             })
-    //         };
-    //         return res.status(200).json({
-    //             success: true,
-    //             message: "Password updated successfully"
-    //         });
-    //     } catch (error) {
-    //         printCatchError(error);
-    //         return res.status(500).json({
-    //             success: false,
-    //             message: "Internal server error",
-    //             result: error.message
-    //         })
-    //     }
-    // }
-}
+const verifyOtpController = async (req, res) => {
+    try {
+        const { otp } = req.body;
+        const otpRecord = req.otpRecord;
+        const isOtpValid = await verifyOtp(otp, otpRecord.otpHash);
 
-module.exports = { registerUser, registerSeller, registerAdmin, login, logout, genNewAccessToken, resetPassword, getMe }
+        if (!isOtpValid) {
+            const updatedRecord = await PasswordForgetModel.findOneAndUpdate(
+                { _id: otpRecord._id, attempts: { $lt: 5 } },
+                { $inc: { attempts: 1 } },
+                { new: true }
+            );
+
+            if (!updatedRecord) {
+                return res.status(429).json({
+                    success: false,
+                    message: "Maximum OTP attempts exceeded"
+                });
+            }
+
+            return res.status(400).json({
+                success: false,
+                message: "Invalid OTP"
+            });
+        }
+
+        const consumedOtp = await PasswordForgetModel.findOneAndDelete({
+            _id: otpRecord._id,
+            expiresAt: { $gt: new Date() },
+            attempts: { $lt: 5 },
+            isOtpVerified: false
+        });
+        if (!consumedOtp) {
+            return res.status(400).json({
+                success: false,
+                message: "OTP is expired or has already been used"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP verified successfully",
+            userId: req.userId
+        });
+    } catch (error) {
+        console.error("Verify OTP Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to verify OTP",
+        });
+    }
+};
+
+module.exports = {
+    registerUser,
+    registerSeller,
+    registerAdmin,
+    login, logout,
+    genNewAccessToken,
+    resetPassword, getMe,
+    forgotPasswordOtp,
+    verifyOtpController
+};

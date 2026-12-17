@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken")
 const configData = require("../config/environment.config");
 const userModel = require("../model/user.model");
-
+const PasswordForgetModel = require("../model/password-reset.model");
 const validateRegisterMiddleware = (registerValidationsSchema) => {
     return (req, res, next) => {
         if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
@@ -184,10 +184,145 @@ const validateRefreshToken = async (req, res, next) => {
     }
 };
 
+const validateEmailMiddleware = (emailValidationSchema) => {
+    return (req, res, next) => {
+        console.log("A");
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            return res.status(400).json({
+                success: false,
+                message: "Request body must be a JSON object"
+            });
+        }
+
+        const { email } = req.body;
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Email is required"
+            });
+        }
+
+        const result = emailValidationSchema.safeParse(req.body);
+        if (!result.success) {
+            return res.status(400).json({
+                success: false,
+                message: "This is not valid data",
+                errors: result.error.issues.map((issue) => ({
+                    field: issue.path.join("."),
+                    message: issue.message
+                }))
+            });
+        }
+
+        req.data = result.data;
+        next();
+    };
+}
+
+const findUserByEmail = async (req, res, next) => {
+    try {
+        console.log("B");
+        const { email } = req.body;
+        const user = await userModel.findOne({ email });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+        req.user = user;
+        next();
+    } catch (error) {
+        console.error("Find User Error:", error);
+        return res.status(404).json({
+            success: false,
+            message: "user not found"
+        });
+    };
+}
+
+const findUserById = async (req, res, next) => {
+    try {
+        const userId = req.userId || req.params?.userId || req.body?.userId || req.query?.userId;
+        if (!userId) {
+            return res.status(400).json({
+                success: false,
+                message: "User ID is required"
+            });
+        }
+
+        const user = await userModel.findById(userId);
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+        req.user = user;
+        next();
+    } catch (error) {
+        console.error("Find User Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to find user"
+        });
+    };
+}
+const findOtp = async (req, res, next) => {
+    try {
+        const { otp, resetRequestId } = req.body || {};
+        if (typeof resetRequestId !== "string" || !resetRequestId.trim()
+            || typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid reset request ID and 6-digit OTP are required"
+            });
+        }
+
+        const otpRecord = await PasswordForgetModel.findOne({
+            resetRequestId: resetRequestId.trim(),
+            method: "otp"
+        });
+        if (!otpRecord) {
+            return res.status(404).json({
+                success: false,
+                message: "OTP request not found"
+            });
+        }
+
+        if (!otpRecord.otpHash || !otpRecord.expiresAt || otpRecord.expiresAt <= new Date()) {
+            return res.status(400).json({
+                success: false,
+                message: "OTP has expired"
+            });
+        };
+
+        if (otpRecord.attempts >= 5) {
+            return res.status(429).json({
+                success: false,
+                message: "Maximum OTP attempts exceeded"
+            });
+        }
+
+        req.otpRecord = otpRecord;
+        req.userId = otpRecord.userId;
+        next();
+    } catch (error) {
+        console.error("Find OTP Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
 
 module.exports = {
     validateRegisterMiddleware,
     validateLoginMiddleware,
     validateAccessToken,
     validateRefreshToken,
+    validateEmailMiddleware,
+    findUserByEmail,
+    findOtp,
+    findUserById
 };

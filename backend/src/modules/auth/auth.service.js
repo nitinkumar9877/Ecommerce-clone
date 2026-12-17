@@ -1,10 +1,19 @@
 const { randomUUID } = require("node:crypto");
 const crypto = require("node:crypto");
 const userModel = require("../../model/user.model.js");
-const { generateToken, setAccesstoken, setRefreshToken, setDeviceId, clearCookies } = require("../../utils/cookies.utils.js");
+const { generateToken,
+    setAccesstoken,
+    setRefreshToken,
+    setDeviceId,
+    clearCookies } = require("../../utils/cookies.utils.js");
+
 const { hashPasswordGenerate, comparePassword } = require("../../utils/password.utils.js");
 const TokenModel = require("../../model/token.model.js");
 const { AUTH_MESSAGES } = require("./auth.constants.js");
+const { sendOtpEmail } = require("./utils/email.utils.js");
+const { generateOtp, hashOtp } = require("./utils/otp.utils.js");
+const PasswordForgetModel = require("../../model/password-reset.model.js");
+const { getRequestId } = require("./utils/requestId.utils.js");
 
 const registerAccount = async (data, role, isApproved) => {
     const { username, name, email, password, phoneNum } = data;
@@ -130,4 +139,78 @@ const setNewPassword = async (userId, newPassword) => {
         throw error;
     }
 }
-module.exports = { registerAccount, createSession, loginAccount, logoutAccount, compaireOldAndUserPassword, setNewPassword, ensureDeviceIdCookie };
+
+const generateAndSendOtp = async (req, res) => {
+    try {
+        const user = req.user;
+        const email = user.email;
+        const username = user.username;
+        const otp = generateOtp();
+        // await sendOtpEmail({
+        //     to: email,
+        //     otp,
+        //     username
+        // });
+        return otp;
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to generate and send OTP",
+            error: error.message
+        });
+    }
+};
+
+const saveOtpInDb = async (req, res, otp, deviceId) => {
+    try {
+        console.log("OTP to be saved in DB: ");
+        const user = req.user;
+        const otpHash = hashOtp(otp);
+        const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // OTP valid for 5 minutes
+        console.log("OTP Hash: ", otpHash);
+        const deviceToken = deviceId;
+        const deviceType = req.headers['user-agent'] || 'unknown';
+        const deviceIP = req.ip || 'unknown';
+        const requestId = getRequestId();
+        await PasswordForgetModel.findOneAndUpdate(
+            { userId: user._id, deviceToken, deviceType, deviceIP },
+            {
+                $set: {
+                    method: "otp",
+                    otpHash,
+                    expiresAt,
+                    resetRequestId: requestId,
+                    attempts: 0,
+                    isOtpVerified: false,
+                    consumedAt: null,
+                },
+            },
+            {
+                upsert: true,
+                returnDocument: "after",
+                runValidators: true,
+            }
+        );
+        console.log("OTP saved in database successfully");
+        return requestId;
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to save OTP in database",
+            error: error.message
+        });
+    }
+};
+
+
+module.exports = {
+    registerAccount,
+    createSession,
+    loginAccount,
+    logoutAccount,
+    compaireOldAndUserPassword,
+    setNewPassword,
+    ensureDeviceIdCookie,
+    generateAndSendOtp,
+    saveOtpInDb
+};
