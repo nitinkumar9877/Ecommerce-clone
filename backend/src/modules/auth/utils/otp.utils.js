@@ -13,7 +13,11 @@ const hashOtp = (otp) => {
 };
 
 const verifyOtp = (otp, hashedOtp) => {
-    return bcrypt.compareSync(otp, hashedOtp);
+    const isMatch = bcrypt.compareSync(otp, hashedOtp);
+    if (!isMatch) {
+        throw new Error("Invalid OTP");
+    }
+    return isMatch;
 };
 
 module.exports = { generateOtp, hashOtp, verifyOtp };

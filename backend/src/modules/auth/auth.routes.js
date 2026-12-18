@@ -1,7 +1,9 @@
 const { Router } = require("express");
 const { registerValidationsSchema
     , loginValidationsSchema
-    , emailValidationSchema } = require("./auth.validation.js");
+    , emailValidationSchema,
+    otpValidationSchema,
+    newPasswordValidationSchema} = require("./auth.validation.js");
 
 const { registerUser
     , registerSeller
@@ -9,15 +11,17 @@ const { registerUser
     , login, logout
     , genNewAccessToken
     , resetPassword, verifyOtpController
-    , getMe, forgotPasswordOtp } = require('./auth.controller.js');
+    , getMe, forgotPasswordOtp,
+    generateNewPasswordController } = require('./auth.controller.js');
 
 const { validateRegisterMiddleware
     , validateLoginMiddleware
     , validateAccessToken
     , validateRefreshToken
-    , findUserByEmail
     , validateEmailMiddleware
-    , findOtp, findUserById } = require("../../middleware/auth.middleware.js");
+    , findresetRequest, findUserById,
+    validateOtpMiddleware,
+    validatePasswordMiddleware} = require("../../middleware/auth.middleware.js");
 
 const { requireAdmin } = require("../../middleware/role.middleware.js")
 
@@ -34,7 +38,8 @@ authRouter.post("/logout", validateRefreshToken, logout)
 authRouter.post("/gen-new-access-token", validateRefreshToken, genNewAccessToken);
 authRouter.post("/reset-password", validateAccessToken, resetPassword);
 authRouter.get("/me", validateAccessToken, getMe);
-authRouter.post("/forgot-password/otp", validateEmailMiddleware(emailValidationSchema), findUserByEmail, forgotPasswordOtp);
-authRouter.post("/verify-otp", findOtp, findUserById, verifyOtpController);
+authRouter.post("/send-otp", validateEmailMiddleware(emailValidationSchema), forgotPasswordOtp);
+authRouter.post("/verify-otp", validateOtpMiddleware(otpValidationSchema), findresetRequest, findUserById, verifyOtpController);
+authRouter.post("/generate-new-password", validatePasswordMiddleware(newPasswordValidationSchema), findresetRequest, findUserById, generateNewPasswordController);
 
 module.exports = authRouter

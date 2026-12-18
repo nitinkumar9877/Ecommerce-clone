@@ -45,3 +45,10 @@ http://localhost:2222/api/product/:id/delete-product
 http://localhost:2222/api/product/:id/update-details
 
 http://localhost:2222/api/user/me
+
+
+
+<!-- ALl of these three api for the forget password with otp -->
+http://localhost:2222/api/auth/forgot-password/otp
+http://localhost:2222/api/auth/verify-otp
+http://localhost:2222/api/auth/generate-new-password

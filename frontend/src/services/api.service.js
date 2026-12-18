@@ -9,9 +9,7 @@ const API_URL =
     process.env.NEXT_PUBLIC_API_URL ||
     "https://ecommerce-clone-24oo.onrender.com/api/";
 
-const BASE_URL = API_URL.endsWith("/")
-    ? API_URL
-    : `${API_URL}/`;
+const BASE_URL = API_URL.endsWith("/") ? API_URL : `${API_URL}/`;
 
 // Create one Axios instance for the application.
 export const api = axios.create({

@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const { randomUUID } = require("node:crypto");
 const crypto = require("node:crypto");
 const userModel = require("../../model/user.model.js");
@@ -128,17 +129,22 @@ const compaireOldAndUserPassword = async (userId, oldPassword) => {
     return isSame;
 }
 
-const setNewPassword = async (userId, newPassword) => {
+const setNewPassword = async (userId, newPassword, session) => {
     const hashPassword = await hashPasswordGenerate(newPassword);
-    console.log("HassPassword: ", hashPassword);
-    try {
-        const user = await userModel.findByIdAndUpdate(userId, { password: hashPassword });
-        const { password: _, ...safeUser } = user.toObject();
-        return safeUser;
-    } catch (error) {
-        throw error;
+    const updateOptions = { new: true, runValidators: true };
+    if (session) {
+        updateOptions.session = session;
     }
-}
+    const user = await userModel.findByIdAndUpdate(
+        userId,
+        { password: hashPassword },
+        updateOptions
+    );
+    if (!user) {
+        throw new Error("User not found");
+    }
+    return true;
+};
 
 const generateAndSendOtp = async (req, res) => {
     try {
@@ -146,12 +152,12 @@ const generateAndSendOtp = async (req, res) => {
         const email = user.email;
         const username = user.username;
         const otp = generateOtp();
-        // await sendOtpEmail({
-        //     to: email,
-        //     otp,
-        //     username
-        // });
-        return otp;
+        await sendOtpEmail({
+            to: email,
+            otp,
+            username
+        });
+        return true;
     } catch (error) {
         return res.status(500).json({
             success: false,
@@ -202,6 +208,77 @@ const saveOtpInDb = async (req, res, otp, deviceId) => {
     }
 };
 
+const updateOtpAttempts = async (otpRecord) => {
+    const updatedOtp = await PasswordForgetModel.findOneAndUpdate(
+        {
+            _id: otpRecord._id,
+            attempts: { $lt: 5 },
+            isOtpVerified: false,
+            consumedAt: null,
+            expiresAt: { $gt: new Date() }
+        },
+        { $inc: { attempts: 1 } },
+        { new: true }
+    );
+    if (!updatedOtp) {
+        const error = new Error("Maximum OTP attempts exceeded");
+        error.statusCode = 429;
+        throw error;
+    }
+    return updatedOtp;
+};
+
+const verifyOtpService = async (otpRecord) => {
+    const verifiedOtp = await PasswordForgetModel.findOneAndUpdate(
+        {
+            _id: otpRecord._id,
+            isOtpVerified: false,
+            consumedAt: null,
+            attempts: { $lte: 5 },
+            expiresAt: { $gt: new Date() }
+        },
+        { $set: { isOtpVerified: true } },
+        { new: true }
+    );
+    if (!verifiedOtp) {
+        const error = new Error("OTP is expired or has already been verified");
+        error.statusCode = 400;
+        throw error;
+    }
+};
+
+const completePasswordReset = async (otpRecord, newPassword) => {
+    const session = await mongoose.startSession();
+    try {
+        await session.withTransaction(async () => {
+            await setNewPassword(otpRecord.userId, newPassword, session);
+
+            const consumedOtp = await PasswordForgetModel.findOneAndUpdate(
+                {
+                    _id: otpRecord._id,
+                    resetRequestId: otpRecord.resetRequestId,
+                    userId: otpRecord.userId,
+                    method: "otp",
+                    isOtpVerified: true,
+                    consumedAt: null,
+                    expiresAt: { $gt: new Date() }
+                },
+                { $set: { consumedAt: new Date() } },
+                { new: true, session }
+            );
+            if (!consumedOtp) {
+                const error = new Error("OTP request is expired, consumed, or unverified");
+                error.statusCode = 400;
+                throw error;
+            }
+
+            await TokenModel.deleteMany({ userId: otpRecord.userId }, { session });
+        });
+        return true;
+    } finally {
+        await session.endSession();
+    }
+};
 
 module.exports = {
     registerAccount,
@@ -212,5 +289,8 @@ module.exports = {
     setNewPassword,
     ensureDeviceIdCookie,
     generateAndSendOtp,
-    saveOtpInDb
+    saveOtpInDb,
+    verifyOtpService,
+    updateOtpAttempts,
+    completePasswordReset
 };

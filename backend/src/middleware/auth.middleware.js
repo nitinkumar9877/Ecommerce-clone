@@ -217,11 +217,77 @@ const validateEmailMiddleware = (emailValidationSchema) => {
         req.data = result.data;
         next();
     };
-}
+};
+
+const validateOtpMiddleware = (otpValidationSchema) => {
+    return (req, res, next) => {
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            return res.status(400).json({
+                success: false,
+                message: "Request body must be a JSON object"
+            });
+        }
+
+        const { otp } = req.body;
+        if (!otp) {
+            return res.status(400).json({
+                success: false,
+                message: "OTP is required"
+            });
+        }
+
+        const result = otpValidationSchema.safeParse(req.body);
+        if (!result.success) {
+            return res.status(400).json({
+                success: false,
+                message: "This is not valid data",
+                errors: result.error.issues.map((issue) => ({
+                    field: issue.path.join("."),
+                    message: issue.message
+                }))
+            });
+        }
+
+        req.data = result.data;
+        next();
+    };
+};
+
+const validatePasswordMiddleware = (passwordValidationSchema) => {
+    return (req, res, next) => {
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            return res.status(400).json({
+                success: false,
+                message: "Request body must be a JSON object"
+            });
+        }
+
+        const password = req.body.newPassword ?? req.body.password;
+        if (typeof password !== "string" || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Password is required"
+            });
+        }
+        const result = passwordValidationSchema.safeParse({ newPassword: password });
+        if (!result.success) {
+            return res.status(400).json({
+                success: false,
+                message: "This is not valid data",
+                errors: result.error.issues.map((issue) => ({
+                    field: issue.path.join("."),
+                    message: issue.message
+                }))
+            });
+        }
+
+        req.data = result.data;
+        next();
+    };
+};
 
 const findUserByEmail = async (req, res, next) => {
     try {
-        console.log("B");
         const { email } = req.body;
         const user = await userModel.findOne({ email });
         if (!user) {
@@ -268,14 +334,14 @@ const findUserById = async (req, res, next) => {
         });
     };
 }
-const findOtp = async (req, res, next) => {
+
+const findresetRequest = async (req, res, next) => {
     try {
-        const { otp, resetRequestId } = req.body || {};
-        if (typeof resetRequestId !== "string" || !resetRequestId.trim()
-            || typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
+        const { resetRequestId } = req.body || {};
+        if (typeof resetRequestId !== "string" || !resetRequestId.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "A valid reset request ID and 6-digit OTP are required"
+                message: "A valid reset request ID is required"
             });
         }
 
@@ -297,13 +363,27 @@ const findOtp = async (req, res, next) => {
             });
         };
 
-        if (otpRecord.attempts >= 5) {
+        const isGeneratePasswordRequest = req.path === "/generate-new-password";
+        if (!isGeneratePasswordRequest && otpRecord.attempts >= 5) {
             return res.status(429).json({
                 success: false,
                 message: "Maximum OTP attempts exceeded"
             });
         }
 
+        if (isGeneratePasswordRequest) {
+            if (!otpRecord.isOtpVerified || otpRecord.consumedAt !== null) {
+                return res.status(400).json({
+                    success: false,
+                    message: "OTP has not been verified"
+                });
+            }
+        } else if (otpRecord.isOtpVerified || otpRecord.consumedAt !== null) {
+            return res.status(400).json({
+                success: false,
+                message: "OTP has already been verified"
+            });
+        };
         req.otpRecord = otpRecord;
         req.userId = otpRecord.userId;
         next();
@@ -323,6 +403,8 @@ module.exports = {
     validateRefreshToken,
     validateEmailMiddleware,
     findUserByEmail,
-    findOtp,
-    findUserById
+    findresetRequest,
+    findUserById,
+    validateOtpMiddleware,
+    validatePasswordMiddleware
 };

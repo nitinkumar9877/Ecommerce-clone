@@ -58,9 +58,22 @@ const loginValidationsSchema = z.object({
 const emailValidationSchema = z.object({
     email: emailSchema
 });
+const otpValidationSchema = z.object({
+    otp: z.string()
+        .trim()
+        .min(6, "OTP must contain at least 6 characters")
+        .max(6, "OTP must contain at most 6 characters")
+        .regex(/^\d+$/, "OTP must contain only digits")
+});
+
+const newPasswordValidationSchema = z.object({
+    newPassword: passwordSchema
+});
 
 module.exports = {
     registerValidationsSchema,
     loginValidationsSchema,
-    emailValidationSchema
+    emailValidationSchema,
+    otpValidationSchema,
+    newPasswordValidationSchema
 };

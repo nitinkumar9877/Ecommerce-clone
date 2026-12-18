@@ -8,5 +8,4 @@ const getRequestId = () => {
 
 module.exports = {
     getRequestId,
-    // verifyRequestId
 };
