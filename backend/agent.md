@@ -87,44 +87,46 @@ There is no global Express error-handling middleware. Controllers and middleware
 ```text
 backend/
 ├── agent.md
+├── .gitignore
 ├── package.json
+├── package-lock.json
 ├── prisma.config.ts
 ├── server.js
-└── src/
-    ├── app.js
-    ├── config/
-    │   ├── environment.config.js
-    │   ├── imagekit.config.js
-    │   └── multer.config.js
-    ├── controllers/              # Legacy/inactive controller implementations
-    ├── middleware/
-    │   ├── auth.middleware.js     # Zod body middleware and JWT authentication
-    │   ├── files.middleware.js    # Multer memory upload helper
-    │   ├── multer.middleware.js   # Currently empty
-    │   └── role.middleware.js     # RBAC middleware
-    ├── model/                     # Active Mongoose schemas
-    ├── modules/                   # Active feature-oriented implementation
-    │   ├── admin/
-    │   ├── auth/
-    │   ├── banner/
-    │   ├── category/
-    │   ├── customer/
-    │   ├── header/
-    │   ├── products/
-    │   └── seller/
-    ├── mongodb/
-    │   └── connect.mondoDb.js
-    ├── routes/
-    │   └── post.routes.js         # Legacy route table, not mounted
-    ├── supabseDb/
-    │   └── connect.supabaseDb.js  # Unused PostgreSQL helper
-    ├── utils/
-    │   ├── cookies.utils.js
-    │   ├── errors.utils.js
-    │   ├── imagekit.utils.js
-    │   └── password.utils.js
-    └── validations/
-        └── user.validation.js     # Legacy duplicate auth schema
+├── src/
+ │   ├── app.js
+ │   ├── config/
+ │   │   ├── environment.config.js
+ │   │   ├── imagekit.config.js
+ │   │   └── multer.config.js
+ │   ├── controllers/              # Legacy/inactive controller implementations
+ │   ├── middleware/
+ │   │   ├── auth.middleware.js     # Body validation, lookup, and JWT middleware
+ │   │   ├── files.middleware.js    # Multer memory upload helper
+ │   │   ├── multer.middleware.js   # Currently empty
+ │   │   └── role.middleware.js     # RBAC middleware
+ │   ├── model/                     # Active Mongoose schemas
+ │   ├── modules/                   # Active feature-oriented implementation
+ │   │   ├── admin/
+ │   │   ├── auth/
+ │   │   ├── banner/
+ │   │   ├── category/
+ │   │   ├── customer/              # Present but empty/unmounted
+ │   │   ├── header/
+ │   │   ├── products/
+ │   │   └── seller/
+ │   ├── mongodb/
+ │   │   └── connect.mondoDb.js
+ │   ├── routes/
+ │   │   └── post.routes.js         # Legacy route table, not mounted
+ │   ├── utils/
+ │   │   ├── cookies.utils.js
+ │   │   ├── errors.utils.js
+ │   │   ├── imagekit.utils.js
+ │   │   └── password.utils.js
+ │   └── validations/
+ │       └── user.validation.js     # Legacy duplicate auth schema
+└── view/
+    └── otpEmailSend.ejs           # Nodemailer OTP email template
 ```
 
 ## Module pattern
@@ -172,11 +174,12 @@ Important dependencies:
 - `multer`
 - `zod`
 - `imagekit`
+- `nodemailer` and `ejs` for OTP email rendering/delivery
 - `pg`
 - `dotenv`
 - `@prisma/client` and `prisma`
 
-Prisma has a config file, but no application schema or active Prisma imports. Supabase/PostgreSQL code is also not mounted or used by active Mongoose models.
+Prisma has a configuration file, but no application schema or active Prisma imports. PostgreSQL dependencies are present but are not used by active application code; MongoDB/Mongoose is the active persistence layer.
 
 ## Environment variables
 
@@ -190,11 +193,17 @@ Prisma has a config file, but no application schema or active Prisma imports. Su
 - `IMAGEKIT_PUBLIC_KEY`
 - `IMAGEKIT_PRIVATE_KEY`
 - `IMAGEKIT_URL_ENDPOINT_URL`
+- `EMAIL_HOST`
+- `EMAIL_PORT`
+- `EMAIL_USER`
+- `EMAIL_PASSWORD`
+- `EMAIL_FROM`
+- `ENCRYPTION_METHOD`
 
 Additional direct environment reads:
 
 - `FRONTEND_URL` in `src/app.js`, with fallback `http://localhost:3000`;
-- `DATABASE_SUPABSE_URL` in the unused Supabase helper.
+- optional `APP_NAME` in `modules/auth/utils/email.utils.js`, with an email-template fallback.
 
 Do not log or commit secrets. `.env` is environment-specific configuration and must remain untracked.
 
@@ -208,6 +217,7 @@ The active Mongoose models are:
 |---|---|
 | `User` | Customer, seller, and admin accounts |
 | `Token` | Refresh session for a user and device |
+| `PasswordReset` | OTP-based password-reset request and lifecycle |
 | `Product` | Seller catalog products |
 | `Category` | Product categories |
 | `Header` | Singleton homepage header |
@@ -256,6 +266,10 @@ Indexes:
 - TTL index on `expiresAt`.
 
 MongoDB TTL deletion is asynchronous. `createSession()` upserts the same user/device pair and replaces `refreshTokenHash`. The stored value is SHA-256 of the raw refresh JWT, never the raw refresh JWT.
+
+### `PasswordReset`
+
+The active OTP reset flow stores one request per user/device/user-agent/IP combination. Records include an opaque `resetRequestId`, bcrypt-hashed OTP, five-minute expiry, attempt count, `isOtpVerified`, and `consumedAt`. Verification marks the record verified; the final password-reset service marks it consumed in a MongoDB transaction with the password update and deletion of that user's `Token` rows. The model also declares a TTL index on `expiresAt`; TTL cleanup is asynchronous.
 
 ### `Product`
 
@@ -324,6 +338,7 @@ The auth module in `src/modules/auth/` uses a modular, feature-oriented layered 
 - **Feature encapsulation:** auth-specific constants, schemas, routes, controllers, and services stay in `modules/auth`.
 - **Middleware composition:** route handlers run validation and authentication middleware before controllers.
 - **Boundary validation:** Zod validates registration/login payload shape before services receive it.
+- **Atomic state transitions:** OTP attempt increments and verification-state changes use conditional MongoDB updates; final forgot-password completion uses a Mongoose transaction.
 - **Defense in depth:** Zod/Mongoose constraints, bcrypt, JWT verification, and role middleware provide separate checks.
 - **Least privilege:** registration server code assigns role and approval values; public input cannot set them.
 - **Explicit RBAC:** `requireAdmin`, `requireSeller`, `isownerOrAdmin`, and `checkRole` protect role-sensitive operations.
@@ -331,7 +346,7 @@ The auth module in `src/modules/auth/` uses a modular, feature-oriented layered 
 - **Per-device session tracking:** UUID device IDs identify refresh-session rows.
 - **Password safety:** passwords are bcrypt-hashed and excluded from normal auth user objects.
 
-This is a service-layer variation of MVC-like modular architecture inside a CommonJS monolith, not clean architecture or a microservice.
+This is a service-layer variation of MVC-like modular architecture inside a CommonJS monolith, not clean architecture or a microservice. There is no repository or dependency-injection layer: active services call Mongoose models directly. Controllers and middleware are the HTTP boundary; services own most feature operations and persistence calls.
 
 ## Auth constants and validation
 
@@ -350,6 +365,8 @@ Login Zod rules:
 
 Login intentionally does not reapply password complexity. Auth middleware validates `req.body` is a non-array JSON object and stores parsed values at `req.data`. Validation errors are mapped to `{ field, message }`.
 
+The forgot-password routes also validate email, six-digit numeric OTP, and new passwords using the registration password-complexity rules. `validatePasswordMiddleware` accepts `newPassword` (and currently also a legacy `password` alias), normalizes the validated value to `req.data.newPassword`.
+
 `src/validations/user.validation.js` is a legacy duplicate and is not used by active auth routes.
 
 ## Auth routes
@@ -366,10 +383,13 @@ Mounted under `/api/auth`:
 | POST | `/gen-new-access-token` | refresh JWT | create a replacement token session |
 | POST | `/reset-password` | access JWT | compare old password and set new hash |
 | GET | `/me` | access JWT | return the password-free authenticated user |
+| POST | `/send-otp` | email Zod validation | start forgot-password flow |
+| POST | `/verify-otp` | OTP Zod validation -> reset-request lookup -> user lookup | verify the reset OTP |
+| POST | `/generate-new-password` | password Zod validation -> verified reset-request lookup -> user lookup | atomically update password, consume request, and invalidate refresh sessions |
 
 The `GET /api/auth/me` route is active and reads `req.user` attached by the access middleware.
 
-No email/OTP/password-reset email workflow is implemented.
+Forgot-password currently has a significant implementation defect: `generateAndSendOtp()` generates and emails an OTP but returns `true`, while `forgotPasswordOtp()` treats that result as the OTP and passes it to `saveOtpInDb()`. The service then tries to bcrypt-hash that boolean. The known-account send flow therefore does not reliably persist a usable OTP. The unknown-account path returns a generic success message and a random request ID without creating a reset record. Do not describe the send flow as fully working until that return value and persistence chain are corrected.
 
 ## Registration flow
 
@@ -509,6 +529,40 @@ Logout only ends the current device. It does not clear all sessions for a user.
 6. updates the user password.
 
 This route has no Zod complexity validation. It does not enforce registration complexity rules and can accept a weak new password that is not equal to the old password.
+
+### Forgot-password OTP lifecycle
+
+The intended route sequence is:
+
+```text
+POST /api/auth/send-otp
+  -> validateEmailMiddleware stores parsed email in req.data
+  -> forgotPasswordOtp looks up the user
+  -> for a matching user: generate and email OTP, then upsert a PasswordReset record
+  -> respond with generic message and requestId
+
+POST /api/auth/verify-otp
+  -> validateOtpMiddleware
+  -> findresetRequest checks request existence, expiry, attempt limit, and state
+  -> findUserById attaches the user
+  -> updateOtpAttempts atomically increments attempts with $inc and a attempts < 5 guard
+  -> verifyOtp compares the submitted OTP with otpHash
+  -> verifyOtpService atomically sets isOtpVerified = true
+
+POST /api/auth/generate-new-password
+  -> validatePasswordMiddleware exposes validated req.data.newPassword
+  -> findresetRequest requires isOtpVerified and consumedAt === null
+  -> findUserById attaches the user
+  -> completePasswordReset starts a MongoDB transaction:
+       hash/update user password
+       set consumedAt only if this verified request is still unconsumed
+       delete all Token rows for that user
+  -> commit all changes together, or roll them back on failure
+```
+
+`isOtpVerified` and `consumedAt` represent different states: verification leaves `consumedAt` null; successful password reset sets it. The conditional consumption update prevents two reset requests from consuming the same request concurrently. Transactions require a MongoDB replica set or sharded cluster; a standalone MongoDB deployment cannot run this completion transaction.
+
+OTP email transport and HTML rendering are implemented by `modules/auth/utils/email.utils.js` and `view/otpEmailSend.ejs`, using the required SMTP environment variables. The current controller does not return the OTP in its response. The generic success message reduces direct email enumeration, although the registered-account path can still expose implementation failures differently until its send/persist error path is corrected.
 
 ## Role middleware
 
@@ -775,8 +829,10 @@ Treat these as facts that need deliberate fixes:
 - Auth registration/login/refresh controllers return `accessToken` in JSON.
 - Password reset controller logs old-password comparison and verification state; remove password/security logging.
 - `AUTH_MESSAGES.USER_NOT_EXIT` is now declared in auth constants.
-- Password reset has weak/no Zod validation and compares old/new passwords with loose equality.
-- The reset service logs the generated hash.
+- The signed-in `/reset-password` endpoint has no Zod password validation and compares old/new passwords with loose equality; the separate OTP reset endpoint validates its new password.
+- The signed-in `/reset-password` controller logs password-comparison results and should not log authentication state. `setNewPassword()` no longer logs the generated password hash.
+- Forgot-password's known-user send path is incomplete: `generateAndSendOtp()` returns `true` rather than the generated OTP, but its caller passes the return value to OTP persistence. See the OTP lifecycle section before changing this flow.
+- The OTP reset completion uses a MongoDB transaction and therefore requires a replica set or sharded deployment.
 - `getMe` references `printCatchError(error)` without importing or defining `printCatchError` in the active auth controller.
 - `server.js` does not await MongoDB connection before listening.
 - `src/app.js` mounts the legacy router only as commented-out code.
@@ -797,7 +853,7 @@ Treat these as facts that need deliberate fixes:
 - Banner and many controllers log caught errors directly.
 - Header logo replacement, now implemented in the service, must still be paired with correct Zod multipart parsing and cleanup behavior.
 - Legacy `post.routes.js` and `src/controllers/` contain additional undeclared values, typos, incomplete wishlist/delete/forget-password logic, and incorrect response assumptions.
-- Supabase, Prisma, and legacy validation code are not active database implementations.
+- Prisma/PostgreSQL dependencies and legacy validation code are not active application database implementations.
 - There is no test suite or global error middleware.
 
 ## Safe modification guide

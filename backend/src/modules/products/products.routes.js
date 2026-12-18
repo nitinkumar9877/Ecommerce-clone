@@ -44,12 +44,6 @@ productsRouter.delete("/:id/delete-product",
     deleteProduct
 );
 
-productsRouter.delete("/:id/delete-product",
-    validateAccessToken,
-    checkProductAndOwner,
-    deleteProduct
-);
-
 productsRouter.get("/:id/seller-active-products",
     getSellerActiveProducts
 );

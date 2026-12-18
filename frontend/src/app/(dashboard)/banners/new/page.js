@@ -1,7 +1,7 @@
 'use client';
 import { useParams } from 'next/navigation';
 import BannerEditor from '@/components/admin/banner/banner-editor';
-import RoleGate from '@/components/admin/role-gate';
+import RoleGate from '@/components/rolegate/role-gate';
 
 export default function EditBannerPage() {
     const params = useParams();

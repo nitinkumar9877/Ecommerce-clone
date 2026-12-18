@@ -16,10 +16,16 @@ const getAllSellers = async (req, res) => {
 
 const getSellerById = async (req, res) => {
     try {
+        let result;
         const seller = await getSellerAccount(req.params.id);
+        if (seller._id.toString() === req.user._id.toString() || req.user.role === "admin") {
+            result = seller;
+        } else {
+            throw new Error("You are not authorized to access this seller's information");
+        }
         res.status(200).json({
             success: true,
-            seller
+            seller: result
         });
     } catch (error) {
         res.status(error.message === "Seller not found" ? 404 : 500).json({

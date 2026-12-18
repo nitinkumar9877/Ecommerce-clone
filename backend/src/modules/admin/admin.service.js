@@ -2,7 +2,7 @@ const userModel = require("../../model/user.model");
 
 const getSellerAccount = async (id) => {
     try {
-        const seller = await userModel.findById(id); // Assuming you have a UserModel with a role field
+        const seller = await userModel.findById(id).select("-password");
         if (!seller || seller.role !== "seller") {
             throw new Error("Seller not found");
         }
@@ -20,6 +20,6 @@ const setIsApproved = async (seller) => {
     await seller.save();
     return seller;
 };
-    
 
-module.exports = { getSellerAccount ,setIsApproved};
+
+module.exports = { getSellerAccount, setIsApproved };

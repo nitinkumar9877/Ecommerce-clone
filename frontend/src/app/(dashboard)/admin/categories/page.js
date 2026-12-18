@@ -1,5 +1,5 @@
 import CategoryManager from '@/components/admin/category-manager';
-import RoleGate from '@/components/admin/role-gate';
+import RoleGate from '@/components/rolegate/role-gate';
 
 export default function AdminCategoriesPage() {
     return <RoleGate role="admin"><CategoryManager /></RoleGate>;

@@ -1,7 +1,6 @@
 const jwt = require("jsonwebtoken");
 
 const configData = require("../config/environment.config.js");
-const { printCatchError } = require("./errors.utils.js");
 const isProduction = configData.NODE_ENV === "production";
 const generateToken = (payload) => {
     try {
@@ -9,7 +8,6 @@ const generateToken = (payload) => {
         const refreshToken = jwt.sign(payload, configData.JWT_REFRESH_SECRET, { expiresIn: '7d' });
         return { accessToken, refreshToken }
     } catch (error) {
-        printCatchError(error);
         return null;
     };
 };

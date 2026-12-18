@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import BannerEditor from '@/components/admin/banner/banner-editor';
-import RoleGate from '@/components/admin/role-gate';
+import RoleGate from '@/components/rolegate/role-gate';
 
 async function EditBannerContent({ params }) {
     const { id } = await params;

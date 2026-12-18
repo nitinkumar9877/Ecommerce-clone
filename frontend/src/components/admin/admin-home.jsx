@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { FiImage, FiTag, FiUsers } from 'react-icons/fi';
-import styles from './management.module.scss';
+import styles from '../admin/management.module.scss';
 
 const sections = [
     { href: '/admin/sellers', title: 'Sellers', description: 'Review seller accounts and manage approval status.', icon: FiUsers },

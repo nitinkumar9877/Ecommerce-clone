@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { FiAlertCircle } from "react-icons/fi";
 import { useAuth } from "@/context/auth-context";
-import styles from "./management.module.scss";
+import styles from "../admin/management.module.scss";
 export default function RoleGate({ role, children }) {
 
     const { user, authStatus, isAuthenticated } = useAuth();

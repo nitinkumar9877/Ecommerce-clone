@@ -211,7 +211,7 @@ const getMe = async (req, res) => {
             data: user
         });
     } catch (error) {
-        printCatchError(error);
+        
         return res.status(500).json({
             success: false,
             message: "Internal server error",

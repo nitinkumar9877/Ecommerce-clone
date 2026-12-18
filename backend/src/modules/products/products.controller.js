@@ -146,7 +146,6 @@ const getSellerActiveProducts = async (req, res) => {
 //         })
 //     }
 //     catch (error) {
-//         printCatchError(error);
 //         return res.status(500).json({
 //             success: false,
 //             message: 'internal server error',
@@ -179,7 +178,6 @@ const getSellerActiveProducts = async (req, res) => {
 //         })
 //     }
 //     catch (error) {
-//         printCatchError(error);
 //         return res.status(500).json({
 //             success: false,
 //             message: 'internal server error',
@@ -211,7 +209,6 @@ const getSellerActiveProducts = async (req, res) => {
 //         })
 //     }
 //     catch (error) {
-//         printCatchError(error);
 //         return res.status(500).json({
 //             success: false,
 //             message: 'internal server error',

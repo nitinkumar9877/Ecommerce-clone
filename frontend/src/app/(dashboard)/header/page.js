@@ -1,5 +1,5 @@
 import HeaderManager from '@/components/admin/header/header-manager';
-import RoleGate from '@/components/admin/role-gate';
+import RoleGate from '@/components/rolegate/role-gate';
 
 export default function HeaderDashboardPage() {
     return (

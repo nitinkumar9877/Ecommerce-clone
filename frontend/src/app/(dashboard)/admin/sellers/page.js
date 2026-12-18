@@ -1,4 +1,4 @@
-import RoleGate from '@/components/admin/role-gate';
+import RoleGate from '@/components/rolegate/role-gate';
 import SellerManager from '@/components/admin/seller-manager';
 
 export default function AdminSellersPage() {
