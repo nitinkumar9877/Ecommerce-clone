@@ -1,3 +1,4 @@
+const userModel = require("../../model/user.model.js");
 const ProductModel = require("../../model/product.model.js");
 const { uploadImageToImageKit, deleteImageFromImageKit } = require("../../utils/imagekit.utils.js");
 const productImageUpload = async (file) => {
@@ -128,6 +129,20 @@ const fetchSellerActiveProducts = async (sellerId) => {
     }
 }
 
+const checkProductOwnerIsActive = async (sellerId) => {
+    const seller = await userModel.findOne({
+        _id: sellerId,
+        role: "seller",
+        isActive: true,
+        isApproved: true
+    });
+    if (!seller) {
+        const error = new Error("Product seller not found or is not active and approved.");
+        error.statusCode = 404;
+        throw error;
+    }
+};
+
 module.exports = {
     productImageService,
     productCreateService,
@@ -137,5 +152,6 @@ module.exports = {
     updateImage,
     deleteImage,
     deleteProductServices,
-    fetchSellerActiveProducts
+    fetchSellerActiveProducts,
+    checkProductOwnerIsActive
 };

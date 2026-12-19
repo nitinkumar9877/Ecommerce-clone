@@ -31,7 +31,7 @@ const uploadProductImages = (req, res, next) => {
     });
 };
 
-const checkProductAndOwner = async (req, res, next) => {
+const checkProduct = async (req, res, next) => {
     try {
         const { id: productId } = req.params;
         if (!productId) {
@@ -53,6 +53,20 @@ const checkProductAndOwner = async (req, res, next) => {
                 message: "Product not found."
             });
         }
+        req.product = product;
+        next();
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error.",
+            error: error.message
+        });
+    }
+};
+
+const checkProductOwner = async (req, res, next) => {
+    try {
+        const product = req.product;
         if (product.seller.toString() !== req.user.id.toString()) {
             return res.status(403).json({
                 success: false,
@@ -87,5 +101,4 @@ const findSeller = async (req,res,next)=>{
     }
 }
 
-
-module.exports = { ProductMiddleware, uploadProductImages, checkProductAndOwner ,findSeller};
+module.exports = { ProductMiddleware, uploadProductImages,checkProduct, checkProductOwner ,findSeller};

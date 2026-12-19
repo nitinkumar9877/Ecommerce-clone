@@ -5,7 +5,8 @@ const { productImageService,
     updateImage,
     deleteImage,
     deleteProductServices,
-    fetchSellerActiveProducts
+    fetchSellerActiveProducts,
+    checkProductOwnerIsActive
 } = require("./products.service.js");
 
 const createProduct = async (req, res) => {
@@ -124,124 +125,30 @@ const getSellerActiveProducts = async (req, res) => {
     }
 }
 
-// const allProductsBySellerId = async (req, res) => {
-//     const id = req.params.id;
-//     if (!id) {
-//         return res.status(400).json({
-//             success: false,
-//             message: "Seller id is required"
-//         });
-//     };
-//     try {
-//         const products = await ProductModel.find({ seller: id });
-//         if (products.lenth === 0) {
-//             return res.status(200).json({
-//                 success: true,
-//                 message: "No product found"
-//             })
-//         }
-//         return res.status(200).json({
-//             success: true,
-//             message: "product list",
-//             productList: products
-//         })
-//     }
-//     catch (error) {
-//         return res.status(500).json({
-//             success: false,
-//             message: 'internal server error',
-//             error: error.message
-//         });
-//     }
-
-// };
-
-// const allProductsByCategoryId = async (req, res) => {
-//     const id = req.params.id;
-//     if (!id) {
-//         return res.status(400).json({
-//             success: false,
-//             message: "Category id is required"
-//         });
-//     };
-//     try {
-//         const products = await ProductModel.find({ category: id });
-//         if (products.lenth === 0) {
-//             return res.status(200).json({
-//                 success: true,
-//                 message: "No product found"
-//             })
-//         }
-//         return res.status(200).json({
-//             success: true,
-//             message: "product list",
-//             productList: products
-//         })
-//     }
-//     catch (error) {
-//         return res.status(500).json({
-//             success: false,
-//             message: 'internal server error',
-//             error: error.message
-//         });
-//     }
-// }
-
-// const getProduct = async (req, res) => {
-//     const id = req.params.id;
-//     if (!id) {
-//         return res.status(400).json({
-//             success: false,
-//             message: "product id is required"
-//         });
-//     };
-//     try {
-//         const products = await ProductModel.findById(id);
-//         if (products.lenth === 0) {
-//             return res.status(200).json({
-//                 success: true,
-//                 message: "No product found"
-//             })
-//         }
-//         return res.status(200).json({
-//             success: true,
-//             message: "product list",
-//             productList: products
-//         })
-//     }
-//     catch (error) {
-//         return res.status(500).json({
-//             success: false,
-//             message: 'internal server error',
-//             error: error.message
-//         });
-//     }
-// }
-
-// const addWishlistByBuyer = async (req, res) => {
-//     const user = req.user;
-//     if (user.role !== "customer") {
-//         return res.status(403).json({
-//             success: false,
-//             message: "Only users can allow to add the product in wishlist"
-//         });
-//     };
-//     const userId = user._id;
-//     const productId = req.params.id;
-//     try {
-//         const product = req.findById(productId);
-//         if (!product){
-//             return res.status(400).json({
-//                 success:false,
-//                 message:"Product not found"
-//             });
-//         }
-//         try{
-//             const wishlistHaveAlreadyProduct = await WishlistModel.find({product:productId, user: userId})
-//         }
-//             const response = await WishlistModel()
-//     }
-// }
+const getProduct = async (req, res) => {
+    try {
+        const product = req.product;
+        if (!product.isActive || !product.seller) {
+            return res.status(404).json({
+                success: false,
+                message: "Product not found."
+            });
+        }
+        await checkProductOwnerIsActive(product.seller.toString());
+        return res.status(200).json({
+            success: true,
+            message: "Product fetched successfully",
+            product
+        });
+    }
+    catch (error) {
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode === 404 ? "Product not found." : "Internal server error fetching product.",
+            error: error.message
+        })
+    }
+}
 
 module.exports = {
     createProduct,
@@ -249,5 +156,6 @@ module.exports = {
     updateProductContent,
     updateProductImage,
     deleteProduct,
-    getSellerActiveProducts
+    getSellerActiveProducts,
+    getProduct
 };

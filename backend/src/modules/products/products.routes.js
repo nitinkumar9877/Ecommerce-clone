@@ -7,10 +7,11 @@ const {
     updateProductContent,
     updateProductImage,
     deleteProduct,
-    getSellerActiveProducts
+    getSellerActiveProducts,
+    getProduct
 } = require("./products.controller");
 
-const { ProductMiddleware, uploadProductImages, checkProductAndOwner } = require("./products.middleware.js");
+const { ProductMiddleware, uploadProductImages, checkProduct, checkProductOwner} = require("./products.middleware.js");
 const productsRouter = Router();
 
 productsRouter.post(
@@ -24,27 +25,28 @@ productsRouter.post(
 
 productsRouter.patch("/:id/update-product-content",
     validateAccessToken,
-    checkProductAndOwner,
+    checkProduct, checkProductOwner,
     ProductMiddleware,
     updateProductContent
 );
 
 productsRouter.patch("/:id/update-product-image",
     validateAccessToken,
-    checkProductAndOwner,
+    checkProduct, checkProductOwner,
     uploadProductImages,
     updateProductImage
 );
 
 productsRouter.delete("/:id/delete-product",
     validateAccessToken,
-    checkProductAndOwner,
+    checkProduct, checkProductOwner,
     deleteProduct
 );
 
-// productsRouter.get("/:id/seller-active-products",
-//     getSellerActiveProducts
-// );
+productsRouter.get("/:id",
+    checkProduct,
+    getProduct
+);
 
 productsRouter.get("/", getAllActiveProducts);
 

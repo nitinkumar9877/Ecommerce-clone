@@ -43,3 +43,4 @@ http://localhost:2222/api/admin/get-all-sellers admin only
 http://localhost:2222/api/admin/get-seller/:id only admin or seller account owner can access these
 http://localhost:2222/api/admin/update-seller-approval/:id By admin only
 
+http://localhost:2222/api/products/:id  <!-- for customer it will return only active product and approve and active seller product -->
