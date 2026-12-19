@@ -10,18 +10,31 @@ const adminRouter = require("./modules/admin/admin.routes.js");
 const categoryRouter = require("./modules/category/category.routes.js");
 const sellerRouter = require("./modules/seller/seller.routes.js");
 
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+	.split(",")
+	.map((origin) => origin.trim().replace(/\/+$/, ""))
+	.filter(Boolean);
+const defaultOrigins = [
+	"http://localhost:3000",
+	"https://ecommerce-clone-pied.vercel.app",
+];
+const vercelDeploymentOrigin = /^https:\/\/ecommerce-clone(?:-[a-z0-9-]+)*\.vercel\.app$/i;
+
 app.use(cors({
-	origin: process.env.FRONTEND_URL || "http://localhost:3000",
-	credentials: true
-}));
-app.use(cors({
-	origin: process.env.FRONTEND_URL,
+	origin: (origin, callback) => {
+		if (
+			!origin ||
+			allowedOrigins.includes(origin) ||
+			defaultOrigins.includes(origin) ||
+			vercelDeploymentOrigin.test(origin)
+		) {
+			return callback(null, true);
+		}
+		return callback(null, false);
+	},
 	credentials: true,
-	allowedHeaders: [
-		"Content-Type",
-		"Authorization"
-	],
-	methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"]
+	allowedHeaders: ["Content-Type", "Authorization"],
+	methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

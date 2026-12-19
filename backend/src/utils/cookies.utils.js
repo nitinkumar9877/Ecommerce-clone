@@ -2,6 +2,8 @@ const jwt = require("jsonwebtoken");
 
 const configData = require("../config/environment.config.js");
 const isProduction = configData.NODE_ENV === "production";
+const crossSiteSameSite = isProduction ? "none" : "lax";
+
 const generateToken = (payload) => {
     try {
         const accessToken = jwt.sign(payload, configData.JWT_ACCESS_SECRET, { expiresIn: '15m' });
@@ -15,8 +17,8 @@ const generateToken = (payload) => {
 const setAccesstoken = (res, accessToken) => {
     res.cookie("AccessToken", accessToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        secure: isProduction,
+        sameSite: crossSiteSameSite,
         maxAge: 15 * 60 * 1000
     });
 }
@@ -25,7 +27,7 @@ const setRefreshToken = (res, refreshToken) => {
     res.cookie("RefreshToken", refreshToken, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "lax",
+        sameSite: crossSiteSameSite,
         maxAge: 7 * 24 * 60 * 60 * 1000
     })
 }
@@ -34,7 +36,7 @@ const setDeviceId = (res, deviceId) => {
     res.cookie("deviceId", deviceId, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "strict",
+        sameSite: isProduction ? "none" : "strict",
         path: "/",
         maxAge: 365 * 24 * 60 * 60 * 1000,
     })
@@ -49,12 +51,12 @@ const clearCookies = (res) => {
     res.clearCookie("RefreshToken", {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "lax",
+        sameSite: crossSiteSameSite,
     });
     res.clearCookie("deviceId", {
         httpOnly: true,
         secure: isProduction,
-        sameSite: "strict",
+        sameSite: isProduction ? "none" : "strict",
         path: "/",
     });
 };
