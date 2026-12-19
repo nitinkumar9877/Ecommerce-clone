@@ -1,0 +1,469 @@
+.dashboard {
+  min-height: 100vh;
+  background: #0c1524;
+  color: #eef4ff;
+}
+
+.main {
+  min-height: 100vh;
+  margin-left: 0;
+  padding: 0 1.8rem 3rem;
+  animation: contentIn 600ms 80ms ease both;
+}
+
+.topbar {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #27364a;
+
+  h1 {
+    margin: 0.22rem 0 0;
+    color: #f1f5fc;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+}
+
+.breadcrumb {
+  margin: 0;
+  color: #8497b0;
+  font-size: 0.66rem;
+
+  span {
+    padding: 0 0.3rem;
+    color: #53677f;
+  }
+}
+
+.accessPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #295143;
+  border-radius: 7px;
+  background: #142d2a;
+  color: #70d9ad;
+  font-size: 0.65rem;
+  font-weight: 750;
+
+  svg {
+    font-size: 0.8rem;
+  }
+}
+
+.profilePanel {
+  padding: 1.35rem 1.5rem 1.45rem;
+  border: 1px solid #34465c;
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgb(64 113 155 / 0.12), transparent 38%),
+    #17263a;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.12);
+  animation: panelIn 650ms 120ms ease both;
+}
+
+.profileIdentity {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+}
+
+.avatar {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #607493;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #304a68, #243650);
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.025);
+  color: #e8f1ff;
+  font-size: 1rem;
+  font-weight: 850;
+  animation: avatarIn 700ms 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.identityCopy {
+  min-width: 0;
+
+  h2 {
+    overflow: hidden;
+    margin: 0;
+    color: #f1f5fc;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.kicker {
+  margin: 0 0 0.35rem;
+  color: #8da3bc;
+  font-size: 0.59rem;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+}
+
+.email {
+  overflow: hidden;
+  margin: 0.25rem 0 0;
+  color: #a9bad0;
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountState {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  color: #97aaBF;
+  font-size: 0.64rem;
+}
+
+.stateDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7b8ba0;
+}
+
+.activeDot {
+  background: #50d5a5;
+  box-shadow: 0 0 0 3px rgb(80 213 165 / 0.11);
+}
+
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #3b506a;
+  border-radius: 999px;
+  background: #21334a;
+  color: #cfdbeb;
+  font-size: 0.65rem;
+  font-weight: 750;
+  text-transform: capitalize;
+
+  svg {
+    color: #f1bd6b;
+  }
+}
+
+.profileDivider {
+  height: 1px;
+  margin: 1.25rem 0 1rem;
+  background: #2c3c51;
+}
+
+.detailsHeading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+
+  h3 {
+    margin: 0;
+    color: #e7eef8;
+    font-size: 0.85rem;
+    font-weight: 780;
+  }
+
+  .kicker {
+    margin-bottom: 0.25rem;
+    font-size: 0.55rem;
+  }
+}
+
+.detailsHint {
+  color: #8295ac;
+  font-size: 0.62rem;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2.5rem;
+  row-gap: 0.85rem;
+  margin: 0;
+}
+
+.detailItem {
+  min-width: 0;
+
+  dt {
+    margin-bottom: 0.2rem;
+    color: #879bb3;
+    font-size: 0.64rem;
+  }
+
+  dd {
+    overflow: hidden;
+    margin: 0;
+    color: #e4ecf7;
+    font-size: 0.8rem;
+    font-weight: 720;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.activeText {
+  color: #68d7ad !important;
+}
+
+.management {
+  margin-top: 1.8rem;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+
+  h2 {
+    margin: 0;
+    color: #eef3fb;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  > p {
+    margin: 0 0 0.1rem;
+    color: #8295ac;
+    font-size: 0.65rem;
+  }
+}
+
+.sectionHeading .kicker {
+  margin-bottom: 0.25rem;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.managementCard {
+  --accent: #6eaafa;
+  --wash: rgb(89 154 236 / 0.12);
+
+  min-height: 164px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1rem 1.05rem;
+  border: 1px solid #31435a;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #1a2a3f, #17263a);
+  color: #edf3fc;
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent) 56%, #31435a);
+    background: linear-gradient(145deg, #20334b, #192a40);
+    box-shadow: 0 12px 24px rgb(0 0 0 / 0.18);
+  }
+
+  &:hover .cardArrow {
+    transform: translate(2px, -2px);
+    color: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+.blue {
+  --accent: #70b4ff;
+  --wash: rgb(78 151 230 / 0.14);
+}
+
+.violet {
+  --accent: #b19bff;
+  --wash: rgb(144 115 236 / 0.14);
+}
+
+.mint {
+  --accent: #66d8bd;
+  --wash: rgb(71 193 159 / 0.13);
+}
+
+.amber {
+  --accent: #ffc879;
+  --wash: rgb(224 162 78 / 0.13);
+}
+
+.cardTop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardIcon {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 9px;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.cardArrow {
+  color: #7f91a7;
+  font-size: 0.9rem;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+.cardLabel {
+  margin: 0.72rem 0 0.18rem;
+  color: var(--accent);
+  font-size: 0.54rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+}
+
+.managementCard h3 {
+  margin: 0;
+  color: #edf3fc;
+  font-size: 0.82rem;
+  font-weight: 780;
+  letter-spacing: -0.01em;
+}
+
+.cardDescription {
+  margin: 0.32rem 0 0;
+  color: #9cacc0;
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+@keyframes contentIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes avatarIn {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main,
+  .profilePanel,
+  .avatar,
+  .managementCard {
+    animation: none;
+  }
+
+  .managementCard,
+  .cardArrow {
+    transition: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .main {
+    padding: 0 0.85rem 2rem;
+  }
+
+  .topbar {
+    min-height: 66px;
+    margin-bottom: 1rem;
+  }
+
+  .topbar h1 {
+    font-size: 1.05rem;
+  }
+
+  .accessPill {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.58rem;
+  }
+
+  .profilePanel {
+    padding: 1rem;
+  }
+
+  .profileIdentity {
+    gap: 0.7rem;
+  }
+
+  .avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .roleBadge {
+    align-self: flex-start;
+    margin-top: 0.1rem;
+    padding: 0.38rem 0.5rem;
+    font-size: 0.58rem;
+  }
+
+  .detailsGrid {
+    column-gap: 1rem;
+  }
+
+  .sectionHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .cardGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .managementCard {
+    min-height: 150px;
+  }
+}

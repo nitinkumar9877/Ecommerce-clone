@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FiAlertCircle, FiPackage, FiSearch } from 'react-icons/fi';
-import { categoryAPIs, productAPIs } from '@/services/catalog.services';
+import { categoryAPIs } from '@/services/catalog.services';
+import { productAPIs } from '@/services/product.services';
 import styles from './product-catalog.module.scss';
 
 function getError(error) {

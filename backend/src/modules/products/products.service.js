@@ -118,7 +118,10 @@ const deleteProductServices = async (productId) => {
 
 const fetchSellerActiveProducts = async (sellerId) => {
     try {
-        const products = await ProductModel.find({ seller: sellerId });
+        const products = await ProductModel.find({
+            seller: sellerId,
+            isActive: true
+        }).populate("category", "categoryType");
         return products;
     } catch (error) {
         throw error;

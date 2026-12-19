@@ -13,15 +13,12 @@ export const categoryAPIs = {
         const response = await api.delete(`/categories/delete-category/${id}`);
         return response.data;
     },
-};
-
-export const productAPIs = {
-    getAll: async () => {
-        const response = await api.get('/products');
+    AccountOwnerProductsAfterCategoryFilter : async (categoryId) => { // only for the seller account owner because it will return all products of that category even if they are inactive or active
+        const response = await api.get(`/categories/all-product-by-category/${categoryId}`);
         return response.data;
     },
-    create: async (productData) => {
-        const response = await api.post('/products/create-product', productData);
+    ActiveProductsAfterCategoryFilter : async (categoryId) => { // anyone can use because it will return only active products of that category
+        const response = await api.get(`/categories/product-by-category/${categoryId}`);
         return response.data;
-    },
+    }
 };

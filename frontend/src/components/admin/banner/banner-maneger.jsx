@@ -18,25 +18,31 @@ export default function BannerManager() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
+    const fetchBanners = useCallback(async () => {
+        const result = await bannerAPIs.getAll();
+        if (!Array.isArray(result?.data)) {
+            throw new Error('The banner list response was invalid.');
+        }
+        return result.data;
+    }, []);
+
     const loadBanners = useCallback(async () => {
         setLoading(true);
         setError('');
         try {
-            const result = await bannerAPIs.getAll();
-            setBanners(Array.isArray(result.data) ? result.data : []);
+            setBanners(await fetchBanners());
         } catch (requestError) {
             setError(getError(requestError));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [fetchBanners]);
 
     useEffect(() => {
         let active = true;
-        bannerAPIs.getAll()
+        fetchBanners()
             .then((result) => {
-                if (!active) return;
-                setBanners(Array.isArray(result.data) ? result.data : []);
+                if (active) setBanners(result);
             })
             .catch((requestError) => {
                 if (active) setError(getError(requestError));
@@ -48,7 +54,7 @@ export default function BannerManager() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [fetchBanners]);
 
     const publishedCount = banners.filter((banner) => banner.status === 'published').length;
     const atLimit = banners.length >= 5;
@@ -56,7 +62,7 @@ export default function BannerManager() {
     return (
         <main className={styles.page}>
             <div className={styles.content}>
-                <header className={styles.header}>
+                <header className={styles.header} data-admin-reveal>
                     <div>
                         <p className={styles.eyebrow}>Homepage</p>
                         <h1>Banner management</h1>
@@ -76,7 +82,7 @@ export default function BannerManager() {
                             Unable to check banner limit
                         </button>
                     ) : (
-                        <Link className={styles.createButton} href="/banners/new">
+                        <Link className={styles.createButton} href="/admin/banners/new">
                             <FiPlus aria-hidden="true" />
                             Create new banner
                         </Link>
@@ -84,21 +90,21 @@ export default function BannerManager() {
                 </header>
 
                 <section className={styles.stats} aria-label="Banner summary">
-                    <div className={styles.statCard}>
+                    <div className={styles.statCard} data-admin-reveal>
                         <span className={styles.statIcon}><FiImage aria-hidden="true" /></span>
                         <div>
                             <span className={styles.statLabel}>Total banners</span>
                             <strong>{loading ? '—' : `${banners.length} / 5`}</strong>
                         </div>
                     </div>
-                    <div className={styles.statCard}>
+                    <div className={styles.statCard} data-admin-reveal>
                         <span className={`${styles.statIcon} ${styles.publishedIcon}`} />
                         <div>
                             <span className={styles.statLabel}>Published</span>
                             <strong>{loading ? '—' : publishedCount}</strong>
                         </div>
                     </div>
-                    <div className={styles.statCard}>
+                    <div className={styles.statCard} data-admin-reveal>
                         <span className={`${styles.statIcon} ${styles.draftIcon}`} />
                         <div>
                             <span className={styles.statLabel}>Drafts</span>
@@ -117,7 +123,7 @@ export default function BannerManager() {
                     </div>
                 )}
 
-                <section className={styles.bannerSection}>
+                <section className={styles.bannerSection} data-admin-reveal>
                     <div className={styles.sectionHeading}>
                         <div>
                             <h2>All banners</h2>
@@ -135,7 +141,7 @@ export default function BannerManager() {
                             <span className={styles.emptyIcon}><FiImage aria-hidden="true" /></span>
                             <h3>No banners yet</h3>
                             <p>Create a banner to promote products and offers on your storefront.</p>
-                            <Link className={styles.createButton} href="/banners/new">
+                            <Link className={styles.createButton} href="/admin/banners/new">
                                 <FiPlus aria-hidden="true" /> Create your first banner
                             </Link>
                         </div>
@@ -145,7 +151,8 @@ export default function BannerManager() {
                                 <article
                                     className={styles.bannerCard}
                                     key={banner._id}
-                                    style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
+                                    data-admin-reveal
+                                    style={{ '--reveal-delay': `${Math.min(index, 8) * 45}ms` }}
                                 >
                                     <div className={styles.bannerImage}>
                                         {banner.image?.url ? (
@@ -167,7 +174,7 @@ export default function BannerManager() {
                                     </div>
                                     <Link
                                         className={styles.editButton}
-                                        href={`/banners/${banner._id}`}
+                                        href={`/admin/banners/${banner._id}`}
                                         aria-label={`Edit ${banner.title}`}
                                         title="Edit banner"
                                     >

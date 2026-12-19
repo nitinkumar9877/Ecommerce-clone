@@ -1,4 +1,5 @@
 const CategoryModel = require("../../model/Category.model");
+const ProductModel = require("../../model/product.model.js");
 
 const uploadCategory = async (req) => {
     try {
@@ -35,4 +36,13 @@ const getALLCategoryService = async () => {
     }
 };
 
-module.exports = { uploadCategory, deleteCategoryByIdService, getALLCategoryService };
+const filterByCategory = async (categoryId, filters = {}) => {
+    return ProductModel.find({ ...filters, category: categoryId });
+};
+
+module.exports = {
+    uploadCategory,
+    deleteCategoryByIdService,
+    getALLCategoryService,
+    filterByCategory
+};

@@ -6,5 +6,5 @@ const adminRouter = Router();
 
 adminRouter.get("/get-all-sellers", validateAccessToken, requireAdmin, getAllSellers);
 adminRouter.get("/get-seller/:id", validateAccessToken, checkRole, getSellerById);
-adminRouter.patch("/update-seller-approval/:id", validateAccessToken, isApprovedSeller);
+adminRouter.patch("/update-seller-approval/:id", validateAccessToken,requireAdmin, isApprovedSeller);
 module.exports = adminRouter;

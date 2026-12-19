@@ -130,9 +130,29 @@ export default function HeaderManager() {
         payload.append('registerLabel', formData.registerLabel);
         payload.append('navLinks', JSON.stringify(formData.navLinks));
         payload.append('authLinks', JSON.stringify(formData.authLinks));
-        if (logo) payload.append('logo', logo);
 
         try {
+            if (logo) {
+                payload.append('logo', logo);
+            } else if (currentLogo) {
+                const logoResponse = await fetch(currentLogo);
+                if (!logoResponse.ok) {
+                    throw new Error('Unable to load the current logo. Choose a replacement and try again.');
+                }
+
+                const logoBlob = await logoResponse.blob();
+                if (!logoBlob.type.startsWith('image/')) {
+                    throw new Error('The current logo could not be uploaded. Choose a replacement and try again.');
+                }
+
+                const logoName = new URL(currentLogo).pathname.split('/').pop() || 'header-logo';
+                payload.append('logo', logoBlob, logoName);
+            } else {
+                setError('Choose a header logo before saving.');
+                setSubmitting(false);
+                return;
+            }
+
             const result = await headerAPIs.update(payload);
             setSuccess(result.message || 'Header updated successfully.');
             if (result.data?.logo?.url) setCurrentLogo(result.data.logo.url);
@@ -151,7 +171,7 @@ export default function HeaderManager() {
     return (
         <main className={styles.page}>
             <form className={styles.form} onSubmit={handleSubmit}>
-                <header className={styles.header}>
+                <header className={styles.header} data-admin-reveal>
                     <div>
                         <p className={styles.eyebrow}>Homepage</p>
                         <h1>Header settings</h1>
@@ -172,7 +192,7 @@ export default function HeaderManager() {
                     </div>
                 )}
 
-                <section className={styles.section}>
+                <section className={styles.section} data-admin-reveal>
                     <h2>Brand</h2>
                     <div className={styles.grid}>
                         <label>
@@ -191,13 +211,14 @@ export default function HeaderManager() {
                             <input
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
+                                required={!currentLogo && !logo}
                                 onChange={(event) => setLogo(event.target.files?.[0] || null)}
                             />
                         </label>
                     </div>
                 </section>
 
-                <section className={styles.section}>
+                <section className={styles.section} data-admin-reveal>
                     <div className={styles.sectionHeading}>
                         <h2>Navigation links</h2>
                         <button type="button" onClick={addNavLink} disabled={formData.navLinks.length >= 5}>
@@ -251,7 +272,7 @@ export default function HeaderManager() {
                     ))}
                 </section>
 
-                <section className={styles.section}>
+                <section className={styles.section} data-admin-reveal>
                     <h2>Authentication links</h2>
                     {formData.authLinks.map((link, index) => (
                         <div className={styles.authRow} key={link.key}>

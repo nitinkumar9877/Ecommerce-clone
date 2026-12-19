@@ -24,7 +24,10 @@ export default function CategoryManager() {
         let active = true;
         categoryAPIs.getAll()
             .then((result) => {
-                if (active) setCategories(result.data || []);
+                if (!Array.isArray(result?.data)) {
+                    throw new Error('The category list response was invalid.');
+                }
+                if (active) setCategories(result.data);
             })
             .catch((requestError) => {
                 if (active) setError(getError(requestError));
@@ -44,6 +47,9 @@ export default function CategoryManager() {
         setSuccess('');
         try {
             const result = await categoryAPIs.create({ categoryType: categoryType.trim(), description: description.trim() });
+            if (!result?.data?._id) {
+                throw new Error('The new category was not returned by the server.');
+            }
             setCategories((current) => [...current, result.data]);
             setCategoryType('');
             setDescription('');
@@ -74,7 +80,7 @@ export default function CategoryManager() {
     return (
         <main className={styles.page}>
             <div className={styles.content}>
-                <header className={styles.header}>
+                <header className={styles.header} data-admin-reveal>
                     <div>
                         <p className={styles.eyebrow}>Admin dashboard</p>
                         <h1>Product categories</h1>
@@ -86,7 +92,7 @@ export default function CategoryManager() {
                 {error && <div className={styles.alert} role="alert"><FiAlertCircle aria-hidden="true" /> {error}</div>}
                 {success && <div className={styles.success} role="status"><FiCheck aria-hidden="true" /> {success}</div>}
 
-                <form className={styles.form} onSubmit={createCategory}>
+                <form className={styles.form} onSubmit={createCategory} data-admin-reveal>
                     <h2><FiPlus aria-hidden="true" /> Add a category</h2>
                     <div className={styles.grid}>
                         <label>
@@ -115,14 +121,19 @@ export default function CategoryManager() {
                     </button>
                 </form>
 
-                <section className={styles.panel} aria-label="Category list" style={{ marginTop: '1.25rem' }}>
+                <section className={styles.panel} aria-label="Category list" style={{ marginTop: '1.25rem' }} data-admin-reveal>
                     <h2><FiTag aria-hidden="true" /> All categories</h2>
                     {loading ? <p className={styles.loading}>Loading categories...</p> : categories.length === 0 ? (
                         <p className={styles.subtitle}>No categories have been created yet.</p>
                     ) : (
                         <div className={styles.list}>
                             {categories.map((category, index) => (
-                                <article className={styles.row} key={category._id} style={{ animationDelay: `${index * 40}ms` }}>
+                                <article
+                                    className={styles.row}
+                                    key={category._id}
+                                    data-admin-reveal
+                                    style={{ '--reveal-delay': `${Math.min(index, 8) * 45}ms` }}
+                                >
                                     <div>
                                         <h3>{category.categoryType}</h3>
                                         <p>{category.description || 'No description'}</p>

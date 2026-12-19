@@ -1,4 +1,10 @@
-const { uploadCategory,deleteCategoryByIdService ,getALLCategoryService} = require("./category.services.js");
+const { uploadCategory,
+    deleteCategoryByIdService,
+    getALLCategoryService,
+    filterByCategory,
+    filterProductOwner
+} = require("./category.services.js");
+
 const createCategory = async (req, res) => {
     try {
         const response = await uploadCategory(req);
@@ -49,4 +55,41 @@ const getCategories = async (req, res) => {
         });
     }
 };
-module.exports = { createCategory, deleteCategory ,getCategories};
+
+const getOwnerFilterCategoryProducts = async (req, res) => {
+    try {
+        const categoryId = req.category._id;
+        const seller = req.user;
+        const products = await filterByCategory(categoryId, { seller: seller._id });
+        return res.status(200).json({
+            success: true,
+            message: "Successfully get filter products by category",
+            products
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Fail to get filter products by category",
+            error: error.message
+        })
+    }
+}
+
+const getFilterCategoryProducts = async (req, res) => {
+    try {
+        const categoryId = req.category._id;
+        const products = await filterByCategory(categoryId, { isActive: true });
+        return res.status(200).json({
+            success: true,
+            message: "Successfully get filter products by category",
+            products
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Fail to get filter products by category",
+            error: error.message
+        })
+    }
+}
+module.exports = { createCategory, deleteCategory, getCategories, getOwnerFilterCategoryProducts, getFilterCategoryProducts };

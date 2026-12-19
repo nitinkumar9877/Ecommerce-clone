@@ -1,5 +1,46 @@
 # Frontend Agent Guide
 
+## Seller implementation log
+
+The seller dashboard task must preserve real backend behavior and must not use fabricated
+seller, sales, revenue, rating, or payout data.
+
+### API status
+
+- `GET /auth/me` — integrated through the auth context for the authenticated seller dashboard.
+- `GET /products/:id/seller-active-products` — integrated for active catalog listings and
+  public seller storefront products. The frontend uses the authenticated seller ID from
+  `/auth/me`; the backend must still enforce public filtering and ownership.
+- `POST /products/create-product` — integrated by `ProductCreateForm`.
+- `PATCH /products/:id/update-product-content` — integrated by `ProductEditForm`.
+- `PATCH /products/:id/update-product-image` — integrated by `ProductEditForm`.
+- `DELETE /products/:id/delete-product` — integrated with confirmation and list refresh.
+- `GET /categories` — integrated for product category selection and catalog filtering.
+- `GET /seller/:id` — integrated for approved public storefront profile display.
+- `GET /seller/any/:id` — not used publicly; it is private and owner/admin controlled.
+
+### Backend limitations documented for future work
+
+- No backend endpoint currently lists all products owned by the authenticated seller,
+  including inactive/pending/rejected products. The seller management list therefore only
+  uses `GET /products/:id/seller-active-products` and must not imply that it represents the
+  complete private seller catalog.
+- No backend seller profile/update endpoint is available. Store name, description, logo,
+  banner, and public contact editing are not implemented.
+- The backend exposes only boolean `isApproved`/`isActive` fields. A separate rejected status
+  must not be invented without a backend field or status enum.
+
+### Change log
+
+- Replaced the seller dashboard demo profile and fabricated analytics with `/auth/me`,
+  approval/active status, seller name, email, and active-product count.
+- Added a centralized active-seller product method and centralized update/delete/image APIs.
+- Replaced the seller product placeholder with search, category filtering, loading/error/empty
+  states, active-product display, edit navigation, and confirmed deletion.
+- Added the `/seller/products/[id]` edit workflow for content and image replacement.
+- Extended the public `/seller/[id]` storefront to load approved seller data and active products.
+- Fixed the backend seller-active response and active-only filtering as a supporting change.
+
 This guide is the source of truth for the Next.js frontend in `frontend/`. Read it before
 changing routes, authentication, API integration, or UI components.
 

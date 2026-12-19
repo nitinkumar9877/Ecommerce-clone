@@ -48,7 +48,7 @@ const updateProductContent = async (req, res) => {
         const productId = req.params.id;
         const updatedProduct = await updateDetails(productId, req.body)
         return res.status(200).json({
-            success: false,
+            success: true,
             message: "Details updated",
             updatedProduct
         })
@@ -99,7 +99,7 @@ const deleteProduct = async (req, res) => {
     } catch (error) {
 
         return res.status(500).json({
-            success: true,
+            success: false,
             message: "internal server error in deleting project",
             error: error.message
         })
@@ -108,10 +108,11 @@ const deleteProduct = async (req, res) => {
 
 const getSellerActiveProducts = async (req, res) => {
     try {
-        await fetchSellerActiveProducts(req.params.id);
+        const products = await fetchSellerActiveProducts(req.params.id);
         return res.status(200).json({
             success: true,
-            message: "Seller active products fetch successfully"
+            message: "Seller active products fetch successfully",
+            products
         })
     } catch (error) {
 

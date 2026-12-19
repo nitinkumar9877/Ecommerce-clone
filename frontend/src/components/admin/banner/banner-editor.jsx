@@ -122,7 +122,7 @@ export default function BannerEditor({ bannerId }) {
                 Object.entries(form).forEach(([key, value]) => bannerData.append(key, value));
                 if (imageFile) bannerData.append('banner', imageFile);
                 await bannerAPIs.post(bannerData);
-                router.push('/banners');
+                router.push('/admin/banners');
                 return;
             }
         } catch (requestError) {
@@ -138,7 +138,7 @@ export default function BannerEditor({ bannerId }) {
         setError('');
         try {
             await bannerAPIs.delete(bannerId);
-            router.push('/banners');
+            router.push('/admin/banners');
         } catch (requestError) {
             setError(getError(requestError));
             setDeleting(false);
@@ -156,7 +156,7 @@ export default function BannerEditor({ bannerId }) {
                     <div className={styles.error} role="alert">
                         <FiAlertCircle aria-hidden="true" /> {error || 'Banner not found.'}
                     </div>
-                    <Link className={styles.backLink} href="/banners">
+                    <Link className={styles.backLink} href="/admin/banners">
                         <FiArrowLeft aria-hidden="true" /> Back to all banners
                     </Link>
                 </section>
@@ -169,7 +169,7 @@ export default function BannerEditor({ bannerId }) {
             <form className={styles.form} onSubmit={handleSubmit}>
                 <header className={styles.header}>
                     <div>
-                        <Link className={styles.backLink} href="/banners">
+                        <Link className={styles.backLink} href="/admin/banners">
                             <FiArrowLeft aria-hidden="true" /> All banners
                         </Link>
                         <p className={styles.eyebrow}>Homepage</p>
@@ -197,7 +197,7 @@ export default function BannerEditor({ bannerId }) {
                     </div>
                 )}
 
-                <section className={styles.section}>
+                <section className={styles.section} data-admin-reveal>
                     <h2>Banner details</h2>
                     <div className={styles.grid}>
                         <label className={styles.fullWidth}>
@@ -226,7 +226,7 @@ export default function BannerEditor({ bannerId }) {
                     </div>
                 </section>
 
-                <section className={styles.section}>
+                <section className={styles.section} data-admin-reveal>
                     <h2>Banner image</h2>
                     <label className={styles.fileField}>
                         <span className={styles.uploadPrompt}>
@@ -256,7 +256,7 @@ export default function BannerEditor({ bannerId }) {
                     )}
                 </section>
 
-                <footer className={styles.actions}>
+                <footer className={styles.actions} data-admin-reveal>
                     {isEditing && (
                         <button
                             className={styles.deleteButton}
@@ -269,7 +269,7 @@ export default function BannerEditor({ bannerId }) {
                         </button>
                     )}
                     <div className={styles.formActions}>
-                        <Link className={styles.cancelButton} href="/banners">Cancel</Link>
+                        <Link className={styles.cancelButton} href="/admin/banners">Cancel</Link>
                         <button className={styles.submitButton} type="submit" disabled={saving || deleting}>
                             {saving ? 'Saving...' : isEditing ? 'Save changes' : 'Create banner'}
                         </button>

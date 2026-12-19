@@ -379,17 +379,6 @@
   animation: shimmer 1.3s ease-in-out infinite;
 }
 
-@keyframes cardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes shimmer {
   to {
     background-position: -200% 0;
@@ -463,4 +452,116 @@
     grid-template-columns: 82px minmax(0, 1fr) 34px;
     padding: 0.55rem;
   }
+}
+
+.page {
+  background: #0c1524;
+  color: #eef4ff;
+}
+
+.header h1,
+.sectionHeading h2,
+.bannerTitleRow h3,
+.empty h3 {
+  color: #f1f5fc;
+}
+
+.eyebrow {
+  color: #7d9bb8;
+}
+
+.subtitle,
+.sectionHeading p,
+.bannerInfo p,
+.empty p {
+  color: #9aacc2;
+}
+
+.createButton {
+  background: linear-gradient(110deg, #276985, #287e6e);
+
+  &:hover {
+    background: linear-gradient(110deg, #32809e, #32927e);
+    box-shadow: 0 8px 18px rgb(40 126 110 / 0.2);
+  }
+}
+
+.limitButton {
+  border-color: #354960;
+  background: #18283c;
+  color: #90a4bc;
+}
+
+.statCard,
+.bannerSection {
+  border-color: #304259;
+  background: #142237;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.1);
+}
+
+.statCard strong {
+  color: #eff5ff;
+}
+
+.statLabel,
+.count {
+  color: #9aacc2;
+}
+
+.count {
+  background: #20334a;
+}
+
+.error {
+  border-color: #74434c;
+  background: #321f2a;
+  color: #ffb8bd;
+}
+
+.bannerCard {
+  border-color: #30445b;
+  background: linear-gradient(120deg, #192a40, #17263a);
+  animation: none;
+
+  &:hover {
+    border-color: #47627e;
+    background: linear-gradient(120deg, #1c3048, #192a40);
+  }
+}
+
+.bannerImage {
+  background: #101d2e;
+  color: #7892ae;
+}
+
+.publishedBadge {
+  border: 1px solid #315e55;
+  background: #17332f;
+  color: #88e0bf;
+}
+
+.draftBadge {
+  border: 1px solid #725b3e;
+  background: #332b20;
+  color: #f1c47f;
+}
+
+.bannerLink {
+  color: #70b4ff;
+}
+
+.editButton {
+  border-color: #3d536c;
+  background: #21344a;
+  color: #c1d5eb;
+
+  &:hover {
+    background: #2a405a;
+    color: #ffffff;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #192a40 20%, #24374e 38%, #192a40 58%);
+  background-size: 200% 100%;
 }

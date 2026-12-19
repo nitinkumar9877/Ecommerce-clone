@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const userModel = require("../../model/user.model");
 const { getSellerAccount, setIsApproved } = require("./admin.service");
 
@@ -15,20 +16,31 @@ const getAllSellers = async (req, res) => {
 };
 
 const getSellerById = async (req, res) => {
+    if (
+        req.user.role !== "admin" &&
+        req.params.id !== req.user._id.toString()
+    ) {
+        return res.status(403).json({
+            success: false,
+            message: "Only administrators or the seller account owner can access this resource"
+        });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid seller ID"
+        });
+    }
+
     try {
-        let result;
         const seller = await getSellerAccount(req.params.id);
-        if (seller._id.toString() === req.user._id.toString() || req.user.role === "admin") {
-            result = seller;
-        } else {
-            throw new Error("You are not authorized to access this seller's information");
-        }
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            seller: result
+            seller
         });
     } catch (error) {
-        res.status(error.message === "Seller not found" ? 404 : 500).json({
+        return res.status(error.message === "Seller not found" ? 404 : 500).json({
             success: false,
             message: "Internal server error",
             error: error.message

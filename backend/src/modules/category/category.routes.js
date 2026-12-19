@@ -1,8 +1,13 @@
 const { Router } = require('express');
 const { validateAccessToken } = require('../../middleware/auth.middleware');
-const { requireAdmin } = require('../../middleware/role.middleware');
-const { createCategory, deleteCategory ,getCategories} = require('./category.controller.js');
-const { validateCreateCategory } = require('./category.middleware.js');
+const { requireAdmin, requireSeller } = require('../../middleware/role.middleware');
+const { createCategory,
+    deleteCategory,
+    getCategories,
+    getOwnerFilterCategoryProducts,
+    getFilterCategoryProducts
+} = require('./category.controller.js');
+const { validateCreateCategory, findCategory } = require('./category.middleware.js');
 
 const categoryRouter = Router();
 
@@ -22,5 +27,18 @@ categoryRouter.delete(
 );
 
 categoryRouter.get('/', getCategories);
+
+categoryRouter.get(
+    "/all-product-by-category/:categoryId",
+    validateAccessToken,
+    requireSeller,
+    findCategory,
+    getOwnerFilterCategoryProducts
+);
+categoryRouter.get(
+    "/product-by-category/:categoryId",
+    findCategory,
+    getFilterCategoryProducts
+);
 
 module.exports = categoryRouter;

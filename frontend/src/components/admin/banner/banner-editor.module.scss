@@ -390,3 +390,140 @@
     width: 100%;
   }
 }
+
+.page {
+  background: #0c1524;
+  color: #eef4ff;
+}
+
+.form {
+  border-color: #304259;
+  background: #142237;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.15);
+}
+
+.header {
+  border-color: #304259;
+
+  h1 {
+    color: #f1f5fc;
+  }
+}
+
+.section h2 {
+  color: #f1f5fc;
+}
+
+.backLink,
+.eyebrow {
+  color: #70b4ff;
+}
+
+.backLink:hover {
+  color: #a4d0ff;
+}
+
+.subtitle,
+.loading {
+  color: #9aacc2;
+}
+
+.success {
+  border-color: #315e55;
+  background: #17332f;
+  color: #88e0bf;
+}
+
+.error {
+  border-color: #74434c;
+  background: #321f2a;
+  color: #ffb8bd;
+}
+
+.section {
+  border-color: #30445b;
+  background: #17263a;
+
+  h2,
+  label {
+    color: #e8f0fb;
+  }
+
+  input:not([type='file']),
+  textarea,
+  select {
+    border-color: #3c526b;
+    background: #101d2e;
+    color: #e5edf8;
+
+    &:focus {
+      border-color: #70b4ff;
+      box-shadow: 0 0 0 3px rgb(112 180 255 / 0.15);
+    }
+  }
+}
+
+.publishedBadge {
+  border: 1px solid #315e55;
+  background: #17332f;
+  color: #88e0bf;
+}
+
+.draftBadge {
+  border: 1px solid #725b3e;
+  background: #332b20;
+  color: #f1c47f;
+}
+
+.uploadPrompt {
+  border-color: #47627e;
+  background: #101d2e;
+  color: #9bc9fb;
+
+  &:hover {
+    border-color: #70b4ff;
+    background: #1b3048;
+  }
+}
+
+.uploadPrompt small {
+  color: #9aacc2;
+}
+
+.preview,
+.noPreview {
+  border-color: #30445b;
+  background: #101d2e;
+}
+
+.noPreview {
+  color: #8297af;
+}
+
+.cancelButton {
+  border-color: #3d536c;
+  background: #21344a;
+  color: #d3deec;
+
+  &:hover {
+    background: #2a405a;
+  }
+}
+
+.submitButton {
+  background: linear-gradient(110deg, #276985, #287e6e);
+
+  &:hover:not(:disabled) {
+    background: linear-gradient(110deg, #32809e, #32927e);
+  }
+}
+
+.deleteButton {
+  border-color: #71434a;
+  background: #3a252d;
+  color: #ffb5b8;
+
+  &:hover:not(:disabled) {
+    background: #4a2d35;
+  }
+}

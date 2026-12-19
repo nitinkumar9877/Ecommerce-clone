@@ -259,3 +259,128 @@
     align-self: stretch;
   }
 }
+
+.page {
+  background: #0c1524;
+  color: #eef4ff;
+}
+
+.form {
+  border-color: #304259;
+  background: #142237;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.15);
+}
+
+.header {
+  border-color: #304259;
+
+  h1 {
+    color: #f1f5fc;
+  }
+}
+
+.eyebrow {
+  color: #7d9bb8;
+}
+
+.loading {
+  color: #9aacc2;
+}
+
+.logoPreview {
+  border-color: #3c526b;
+  background: #101d2e;
+}
+
+.success {
+  border-color: #315e55;
+  background: #17332f;
+  color: #88e0bf;
+}
+
+.error {
+  border-color: #74434c;
+  background: #321f2a;
+  color: #ffb8bd;
+}
+
+.section {
+  border-color: #30445b;
+  background: #17263a;
+
+  h2,
+  label {
+    color: #e8f0fb;
+  }
+
+  input {
+    border-color: #3c526b;
+    background: #101d2e;
+    color: #e5edf8;
+
+    &:focus {
+      border-color: #70b4ff;
+      box-shadow: 0 0 0 3px rgb(112 180 255 / 0.15);
+    }
+  }
+}
+
+.fileField span {
+  border-color: #47627e;
+  background: #101d2e;
+  color: #9bc9fb;
+}
+
+.sectionHeading button {
+  border-color: #3d536c;
+  background: #21344a;
+  color: #c1d5eb;
+  transition: background 180ms ease, transform 180ms ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #2a405a;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.authRow > span {
+  color: #8297af;
+}
+
+.removeButton {
+  border-color: #71434a;
+  background: #3a252d;
+  color: #ffb5b8;
+
+  &:hover:not(:disabled) {
+    background: #4a2d35;
+  }
+}
+
+.submitButton {
+  background: linear-gradient(110deg, #276985, #287e6e);
+  color: #e5fff7;
+  transition: transform 180ms ease, background 180ms ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: linear-gradient(110deg, #32809e, #32927e);
+  }
+
+  &:disabled {
+    opacity: 0.62;
+    cursor: wait;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sectionHeading button,
+  .submitButton {
+    transition: none;
+  }
+}

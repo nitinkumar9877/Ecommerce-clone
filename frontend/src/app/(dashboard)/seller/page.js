@@ -1,15 +1,10 @@
-"use client";
-import React from 'react'
 import RoleGate from '@/components/rolegate/role-gate';
-import SellerDashboard from '@/components/seller/sellerDashboad.jsx';
-const SellerProfile = () => {
-  return (
-    <div>
-     <RoleGate role="seller">
-        <SellerDashboard/>
-      </RoleGate>
-    </div>
-  )
-}
+import SellerDashboard from '@/components/seller/seller-dashboard';
 
-export default SellerProfile
+export default function SellerDashboardPage() {
+    return (
+        <RoleGate role="seller">
+            <SellerDashboard />
+        </RoleGate>
+    );
+}

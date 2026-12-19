@@ -22,8 +22,6 @@ productsRouter.post(
     createProduct
 );
 
-productsRouter.get("/", getAllActiveProducts);
-
 productsRouter.patch("/:id/update-product-content",
     validateAccessToken,
     checkProductAndOwner,
@@ -44,9 +42,11 @@ productsRouter.delete("/:id/delete-product",
     deleteProduct
 );
 
-productsRouter.get("/:id/seller-active-products",
-    getSellerActiveProducts
-);
+// productsRouter.get("/:id/seller-active-products",
+//     getSellerActiveProducts
+// );
+
+productsRouter.get("/", getAllActiveProducts);
 
 
 module.exports = productsRouter;

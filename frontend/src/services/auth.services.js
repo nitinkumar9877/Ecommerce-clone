@@ -44,9 +44,5 @@ export const authAPIs = {
     generateNewPassword: async ({ resetRequestId, newPassword }) => {
         const response = await api.post('/auth/generate-new-password', { resetRequestId, newPassword });
         return response.data;
-    },
-    getUser: async () => {
-        const response = await api.get('/auth/me');
-        return response.data;
     }
 };

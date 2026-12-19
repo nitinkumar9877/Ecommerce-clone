@@ -1,5 +1,31 @@
 # Backend Agent Guide
 
+## Seller API implementation log
+
+The active seller product endpoint is:
+
+- `GET /api/products/:id/seller-active-products`
+- It now:
+  - verifies only the route parameter shape through Express/Mongoose;
+  - queries products with both `seller == :id` and `isActive == true`;
+  - populates `category.categoryType`;
+  - returns the active products in `response.products`.
+
+Change made for the seller dashboard/storefront implementation:
+
+- Fixed `getSellerActiveProducts` in `products.controller.js` to include `products` in the
+  success response instead of only returning a success message.
+- Updated `fetchSellerActiveProducts` in `products.service.js` to return active products only.
+- Fixed product content update and delete responses to report `success: true/false`
+  consistently.
+
+Remaining seller API gaps:
+
+- There is no authenticated “my all products” endpoint. The existing public active-seller
+  endpoint can list active products only. Do not use `GET /api/products` to infer ownership.
+- There is no seller profile update endpoint. Store name, store description, logo, banner,
+  and public contact editing should not be implemented until an authorized route exists.
+
 ## Purpose
 
 This file is the source-of-truth engineering guide for the backend in `backend/`. It describes the code as it is currently implemented, not as an intended or fully finished ecommerce system.

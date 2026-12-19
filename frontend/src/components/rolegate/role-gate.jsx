@@ -2,15 +2,16 @@
 import Link from "next/link";
 import { FiAlertCircle } from "react-icons/fi";
 import { useAuth } from "@/context/auth-context";
-import styles from "../admin/management.module.scss";
+import styles from "@/components/rolegate/role-gate.module.scss";
 export default function RoleGate({ role, children }) {
 
     const { user, authStatus, isAuthenticated } = useAuth();
+    const pageClass = role === "seller" ? styles.sellerPage : styles.page;
 
     // Wait until session restoration finishes.
     if (authStatus === "loading") {
         return (
-            <main className={styles.page}>
+            <main className={pageClass}>
                 <p className={styles.loading}>
                     Checking access...
                 </p>
@@ -21,8 +22,8 @@ export default function RoleGate({ role, children }) {
     // User is not authenticated.
     if (!isAuthenticated) {
         return (
-            <main className={styles.page}>
-                <section className={styles.notice}>
+            <main className={pageClass}>
+                <section className={styles.notice} data-admin-reveal>
                     <FiAlertCircle />
                     <div>
                         <h1>Access required</h1>
@@ -39,8 +40,8 @@ export default function RoleGate({ role, children }) {
     // Check user role.
     if (user?.role !== role) {
         return (
-            <main className={styles.page}>
-                <section className={styles.notice}>
+            <main className={pageClass}>
+                <section className={styles.notice} data-admin-reveal>
                     <FiAlertCircle />
                     <div>
                         <h1>Access denied</h1>

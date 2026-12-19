@@ -14,15 +14,17 @@ const getPayload = (response) => {
 };
 
 const getUser = (payload) => {
-    return payload?.user ??
-        payload?.userData ??
-        (payload?.role ? payload : null);
+    const user = payload?.user ?? payload?.userData;
+    if (user) return user;
+
+    return payload?.role && (payload?._id || payload?.id)
+        ? payload
+        : null;
 };
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [authStatus, setAuthStatus] = useState("loading");
-
     // Prevent an old session restoration request
     // from overwriting a newer login/logout operation.
     const authVersion = useRef(0);
@@ -218,8 +220,8 @@ export function AuthProvider({ children }) {
     const contextValue = useMemo(() => ({
         user, authStatus,
         isAuthenticated: authStatus === "authenticated",
-        login, logout, setSession, clearSession,
-    }), [user, authStatus, login, logout, setSession, clearSession,]);
+        login, logout, setSession, clearSession
+    }), [user, authStatus, login, logout, setSession, clearSession]);
 
     return (
         <AuthContext.Provider value={contextValue}>

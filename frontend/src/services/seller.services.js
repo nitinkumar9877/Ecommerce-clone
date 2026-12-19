@@ -1,20 +1,24 @@
 import { api } from './api.service';
 
 export const sellerAPIs = {
-    getAll: async () => {
-        const response = await api.get('/admin/get-all-sellers');
-        return response.data;
-    },
-    getAnyById: async (id) => {
-        const response = await api.get(`/seller/any/${id}`);
-        return response.data;
-    },
-    getApprovedById: async (id) => {
+    getById: async (id) => {
         const response = await api.get(`/seller/${id}`);
         return response.data;
     },
-    toggleApproval: async (id) => {
-        const response = await api.patch(`/admin/update-seller-approval/${id}`, {});
+    getByIdForSellerAccountOwnerOrAdmin: async (id) => {
+        const response = await api.get(`/seller/any/${id}`);
         return response.data;
     },
+    getAllProductsOfSeller: async () => {
+        const response = await api.get('/seller/products');
+        return response.data;
+    },
+    toggleActivationOfProduct: async (id) => {
+        const response = await api.patch(`/seller/product/toggal-activation/${id}`);
+        return response.data;
+    },
+    getActiveProductsOfSeller: async (userId) => {
+        const response = await api.get(`/seller/active-products/${userId}`);
+        return response.data;
+    }
 };

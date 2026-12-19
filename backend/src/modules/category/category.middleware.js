@@ -1,4 +1,6 @@
-const {createCategorySchema} = require("./category.validation.js");
+const mongoose = require("mongoose");
+const CategoryModel = require("../../model/Category.model.js");
+const { createCategorySchema } = require("./category.validation.js");
 
 const validateCreateCategory = (req, res, next) => {
     const { error } = createCategorySchema.validate(req.body);
@@ -11,4 +13,33 @@ const validateCreateCategory = (req, res, next) => {
     }
     next();
 };
-module.exports = { validateCreateCategory };
+
+const findCategory = async (req, res, next) => {
+    const id = req.params.categoryId;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid category ID"
+        });
+    }
+
+    try {
+        const category = await CategoryModel.findById(id);
+        if (!category) {
+            return res.status(404).json({
+                success: false,
+                message: "Category not found"
+            });
+        }
+        req.category = category;
+        return next();
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to find the category",
+            error: error.message
+        });
+    }
+}
+
+module.exports = { validateCreateCategory, findCategory };

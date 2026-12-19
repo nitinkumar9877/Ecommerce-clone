@@ -1,4 +1,8 @@
-const { findSeller } = require("./seller.services.js")
+const {
+    findSeller,
+    getAllProductsService,
+    toggalProductActivation } = require("./seller.services.js")
+
 const getSellerById = async (req, res) => {
     try {
         if (!req.params.id) {
@@ -20,6 +24,7 @@ const getSellerById = async (req, res) => {
         })
     }
 }
+
 const getApprovedSeller = async (req, res) => {
     try {
 
@@ -46,4 +51,72 @@ const getApprovedSeller = async (req, res) => {
 
     }
 }
-module.exports = { getSellerById, getApprovedSeller }
+
+const getAllProducts = async (req, res) => {
+    try {
+        let products
+        products = await getAllProductsService(req.user._id.toString());
+        return res.status(200).json({
+            success: true,
+            message: "Product fetch successfully",
+            products: products
+        })
+    }
+    catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Fail to fetch Seller all products",
+            error: error.message
+        })
+    }
+}
+
+const getActiveProducts = async (req, res) => {
+    try {
+        if (req.user.role !== "seller") {
+            throw new Error("Seller not found");
+        }
+        let products
+        products = await getAllProductsService(req.user._id.toString());
+        products = products.filter((obj) => obj.isActive === true)
+        return res.status(200).json({
+            success: true,
+            message: "Product fetch successfully",
+            products: products
+        })
+    }
+    catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Fail to fetch Seller active products",
+            error: error.message
+        })
+    }
+}
+
+const isactiveProducts = async (req, res) => {
+    try {
+        const sellerId = req.user._id.toString();
+        const productId = req.params.id.toString();
+        const response = await toggalProductActivation(sellerId, productId);
+        return res.status(200).json({
+            success: true,
+            messge: "Status toggal successfully",
+            response
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+            error: error.message
+        })
+    }
+}
+
+module.exports = {
+    getSellerById,
+    getApprovedSeller,
+    getAllProducts,
+    getActiveProducts,
+    isactiveProducts
+}
