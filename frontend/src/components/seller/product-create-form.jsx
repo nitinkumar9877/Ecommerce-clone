@@ -76,7 +76,7 @@ export default function ProductCreateForm() {
     return (
         <main className={styles.page}>
             <div className={styles.content}>
-                <Link className={styles.backLink} href="/seller/products"><FiArrowLeft aria-hidden="true" /> Back to products</Link>
+                <Link className={styles.backLink} href="/me-seller/products"><FiArrowLeft aria-hidden="true" /> Back to products</Link>
                 <header className={styles.pageHeader} data-seller-reveal>
                     <span className={styles.headerIcon}><FiPlus aria-hidden="true" /></span>
                     <div>

@@ -152,6 +152,13 @@
   color: #a5b4fc;
   font-size: 2rem;
 
+  .productImageLink {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+  }
+
   img {
     width: 100%;
     height: 100%;
@@ -162,6 +169,13 @@
   .card:hover & img {
     transform: scale(1.045);
   }
+}
+
+.wishlistAction {
+  position: absolute;
+  z-index: 2;
+  top: 0.7rem;
+  right: 0.7rem;
 }
 
 .outOfStock {
@@ -186,6 +200,10 @@
     font-size: 0.98rem;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    a:hover {
+      color: #4f46e5;
+    }
   }
 
   > p {
@@ -226,6 +244,12 @@
     outline: 2px solid #6366f1;
     outline-offset: 3px;
   }
+}
+
+.buyNowAction {
+  display: flex;
+  width: max-content;
+  margin-top: 0.75rem;
 }
 
 .cardFooter {

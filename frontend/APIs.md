@@ -44,3 +44,5 @@ http://localhost:2222/api/admin/get-seller/:id only admin or seller account owne
 http://localhost:2222/api/admin/update-seller-approval/:id By admin only
 
 http://localhost:2222/api/products/:id  <!-- for customer it will return only active product and approve and active seller product -->
+http://localhost:2222/api/wishlist/isProductInWishList/:id <!-- use login customer and :id is product id -->
+http://localhost:2222/api/wishlist/getAll <!-- fetch the wishlist product by the login customer and return only those product which is active and their seller is active and approved  -->

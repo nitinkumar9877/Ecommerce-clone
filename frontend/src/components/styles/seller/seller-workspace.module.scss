@@ -176,40 +176,6 @@
   white-space: nowrap;
 }
 
-.logoutButton {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 9px;
-  background: transparent;
-  color: #cbe8e2;
-  cursor: pointer;
-  transition: color 180ms ease, background 180ms ease, transform 180ms ease;
-
-  &:hover {
-    transform: translateY(-1px);
-    background: rgb(255 255 255 / 0.1);
-    color: #ffffff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #7af0d4;
-    outline-offset: 3px;
-  }
-}
-
-.logoutError {
-  margin: 0;
-  padding: 0.6rem 1rem;
-  background: #fff1f0;
-  color: #a52823;
-  font-size: 0.78rem;
-  text-align: center;
-}
-
 .main {
   min-height: calc(100vh - 72px);
 }
@@ -252,7 +218,6 @@
   .brandMark,
   .navLink,
   .storeLink,
-  .logoutButton,
   .main :global([data-seller-reveal]) {
     transition: none;
   }

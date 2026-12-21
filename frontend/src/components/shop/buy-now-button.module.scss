@@ -1,0 +1,76 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid #4f46e5;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #5b52e8, #4338ca);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgb(79 70 229 / 20%);
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 170ms ease, box-shadow 170ms ease, filter 170ms ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgb(79 70 229 / 28%);
+    filter: brightness(1.05);
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgb(129 140 248 / 55%);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    box-shadow: none;
+  }
+}
+
+.error {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  width: max-content;
+  max-width: 240px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: #881337;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 18%);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.compact .button {
+  min-height: 34px;
+  gap: 0.3rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 9px;
+  font-size: 0.7rem;
+}
+
+.compact .button svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

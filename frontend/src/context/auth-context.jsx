@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useEffect, useMemo, useCallback, u
 
 import { tokenManager } from "@/services/token-manager";
 import { authAPIs } from "@/services/auth.services";
+import { serviceManage } from "@/services/wishlist.services";
 
 const AuthContext = createContext(null);
 
@@ -22,9 +23,36 @@ const getUser = (payload) => {
         : null;
 };
 
+const isCompleteUser = (user) => Boolean(
+    user?._id &&
+    user?.role &&
+    typeof user?.isActive === "boolean" &&
+    (user.role !== "seller" || typeof user.isApproved === "boolean")
+);
+
+const getCompleteUser = async (payload) => {
+    const user = getUser(payload);
+    if (isCompleteUser(user)) return user;
+
+    const response = await authAPIs.user();
+    const detailedUser = getUser(getPayload(response));
+    if (!isCompleteUser(detailedUser)) {
+        throw new Error("Complete user details were not returned.");
+    }
+    return detailedUser;
+};
+
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [authStatus, setAuthStatus] = useState("loading");
+    const [wishlistProducts, setWishlistProducts] = useState([]);
+    const [wishlistLoading, setWishlistLoading] = useState(false);
+    const [wishlistLoaded, setWishlistLoaded] = useState(false);
+    const [wishlistError, setWishlistError] = useState("");
+    const [cartItems, setCartItems] = useState([]);
+    const [cartOwnerId, setCartOwnerId] = useState(null);
+    const [cartLoading, setCartLoading] = useState(true);
+    const [cartError, setCartError] = useState("");
     // Prevent an old session restoration request
     // from overwriting a newer login/logout operation.
     const authVersion = useRef(0);
@@ -41,6 +69,13 @@ export function AuthProvider({ children }) {
             tokenManager.setToken(accessToken);
             setUser(userData);
             setAuthStatus("authenticated");
+            setWishlistProducts([]);
+            setWishlistLoaded(false);
+            setWishlistError("");
+            setCartItems([]);
+            setCartOwnerId(null);
+            setCartLoading(true);
+            setCartError("");
         },
         []
     );
@@ -51,6 +86,115 @@ export function AuthProvider({ children }) {
         tokenManager.clearToken();
         setUser(null);
         setAuthStatus("unauthenticated");
+        setWishlistProducts([]);
+        setWishlistLoading(false);
+        setWishlistLoaded(true);
+        setWishlistError("");
+        setCartItems([]);
+        setCartOwnerId(null);
+        setCartLoading(false);
+        setCartError("");
+    }, []);
+
+    const refreshWishlist = useCallback(async () => {
+        if (authStatus !== "authenticated" || user?.role !== "customer") {
+            setWishlistProducts([]);
+            setWishlistLoaded(true);
+            setWishlistError("");
+            return [];
+        }
+
+        const requestVersion = authVersion.current;
+        setWishlistLoading(true);
+        setWishlistLoaded(false);
+        setWishlistError("");
+        try {
+            const response = await serviceManage.getAll();
+            if (!Array.isArray(response?.products)) {
+                throw new Error("Wishlist response was invalid.");
+            }
+            if (requestVersion !== authVersion.current) return [];
+            setWishlistProducts(response.products);
+            setWishlistLoaded(true);
+            return response.products;
+        } catch (error) {
+            if (requestVersion !== authVersion.current) return [];
+            const message = error.response?.data?.message || error.message || "Unable to load your wishlist.";
+            setWishlistError(message);
+            throw error;
+        } finally {
+            if (requestVersion === authVersion.current) setWishlistLoading(false);
+        }
+    }, [authStatus, user?.role]);
+
+    const toggleWishlist = useCallback(async (product) => {
+        if (authStatus !== "authenticated" || user?.role !== "customer") {
+            throw new Error("Sign in with a customer account to use your wishlist.");
+        }
+        const productId = product?._id || product?.id;
+        if (!productId) {
+            throw new Error("A valid product is required.");
+        }
+
+        const existing = wishlistProducts.some((item) => String(item._id) === String(productId));
+        const response = await serviceManage.productAddOrRemoveFromWishlist(productId);
+        setWishlistProducts((current) => (
+            existing
+                ? current.filter((item) => String(item._id) !== String(productId))
+                : [product, ...current]
+        ));
+        setWishlistLoaded(true);
+        setWishlistError("");
+        return response;
+    }, [authStatus, user?.role, wishlistProducts]);
+
+    const addToCart = useCallback((product, quantity = 1) => {
+        if (authStatus !== "authenticated" || user?.role !== "customer") {
+            throw new Error("Sign in with a customer account to buy products.");
+        }
+        const productId = product?._id || product?.id;
+        const stock = Number(product?.stock);
+        if (!productId || !Number.isInteger(quantity) || quantity < 1) {
+            throw new Error("A valid product quantity is required.");
+        }
+        if (!Number.isFinite(stock) || stock < quantity) {
+            throw new Error("This product is currently out of stock.");
+        }
+
+        const existing = cartItems.find((item) => String(item.product._id) === String(productId));
+        if (existing && existing.quantity + quantity > stock) {
+            throw new Error("There is not enough stock for that quantity.");
+        }
+        setCartItems((current) => {
+            const currentItem = current.find((item) => String(item.product._id) === String(productId));
+            if (currentItem) {
+                return current.map((item) => (
+                    String(item.product._id) === String(productId)
+                        ? { ...item, quantity: item.quantity + quantity }
+                        : item
+                ));
+            }
+            return [{ product, quantity }, ...current];
+        });
+        setCartError("");
+    }, [authStatus, user?.role, cartItems]);
+
+    const updateCartQuantity = useCallback((productId, quantity) => {
+        const item = cartItems.find((cartItem) => String(cartItem.product._id) === String(productId));
+        if (!item || !Number.isInteger(quantity) || quantity < 1 || quantity > Number(item.product.stock)) {
+            throw new Error("Choose a quantity available in stock.");
+        }
+        setCartItems((current) => current.map((cartItem) => (
+            String(cartItem.product._id) === String(productId)
+                ? { ...cartItem, quantity }
+                : cartItem
+        )));
+        setCartError("");
+    }, [cartItems]);
+
+    const removeFromCart = useCallback((productId) => {
+        setCartItems((current) => current.filter((item) => String(item.product._id) !== String(productId)));
+        setCartError("");
     }, []);
 
     // LOGIN
@@ -88,26 +232,14 @@ export function AuthProvider({ children }) {
 
         // Store token before requesting user details.
         tokenManager.setToken(accessToken);
-        let userData = getUser(payload);
-
-        // If login doesn't return user information,
-        // fetch it using the newly received access token.
-        if (!userData) {
-            try {
-                const userResponse = await authAPIs.user();
-                userData = getUser(getPayload(userResponse));
-            } catch (error) {
-                if (tokenManager.getToken() === accessToken) {
-                    tokenManager.clearToken();
-                }
-                throw error;
-            }
-        }
-        if (!userData) {
+        let userData;
+        try {
+            userData = await getCompleteUser(payload);
+        } catch (error) {
             if (tokenManager.getToken() === accessToken) {
                 tokenManager.clearToken();
             }
-            throw new Error("User details were not returned.");
+            throw error;
         }
         if (currentVersion !== authVersion.current) {
             if (tokenManager.getToken() === accessToken) {
@@ -159,19 +291,7 @@ export function AuthProvider({ children }) {
 
                 // Save token before requesting user details.
                 tokenManager.setToken(accessToken);
-                let userData = getUser(payload);
-                // Some backends return only accessToken
-                // from the refresh endpoint.
-                if (!userData) {
-                    const userResponse =
-                        await authAPIs.user();
-                    const userPayload =
-                        getPayload(userResponse);
-                    userData = getUser(userPayload);
-                }
-                if (!userData) {
-                    throw new Error("User details were not returned.");
-                }
+                const userData = await getCompleteUser(payload);
                 if (
                     !active ||
                     currentVersion !== authVersion.current
@@ -217,11 +337,102 @@ export function AuthProvider({ children }) {
 
     }, [clearSession]);
 
+    useEffect(() => {
+        if (authStatus === "authenticated" && user?.role === "customer") {
+            const request = window.setTimeout(() => {
+                refreshWishlist().catch(() => {});
+            }, 0);
+            return () => window.clearTimeout(request);
+        }
+        return undefined;
+    }, [authStatus, user?.role, refreshWishlist]);
+
+    useEffect(() => {
+        const customerId = authStatus === "authenticated" && user?.role === "customer"
+            ? String(user?._id || user?.id || "")
+            : "";
+        const request = window.setTimeout(() => {
+            if (!customerId) {
+                setCartItems([]);
+                setCartOwnerId(null);
+                setCartLoading(false);
+                return;
+            }
+
+            try {
+                const savedCart = localStorage.getItem(`shopsphere-cart-${customerId}`);
+                const parsedCart = savedCart ? JSON.parse(savedCart) : [];
+                if (!Array.isArray(parsedCart)) {
+                    throw new Error("Saved shopping bag data was invalid.");
+                }
+                const validItems = parsedCart.filter((item) => (
+                    item?.product?._id && Number.isInteger(item.quantity) && item.quantity > 0
+                ));
+                setCartItems(validItems);
+                setCartOwnerId(customerId);
+                setCartError("");
+            } catch {
+                setCartItems([]);
+                setCartOwnerId(customerId);
+                setCartError("Could not restore your saved shopping bag.");
+            }
+            setCartLoading(false);
+        }, 0);
+        return () => window.clearTimeout(request);
+    }, [authStatus, user?._id, user?.id, user?.role]);
+
+    useEffect(() => {
+        const customerId = authStatus === "authenticated" && user?.role === "customer"
+            ? String(user?._id || user?.id || "")
+            : "";
+        if (!customerId || cartLoading || cartOwnerId !== customerId) return undefined;
+
+        const request = window.setTimeout(() => {
+            try {
+                localStorage.setItem(`shopsphere-cart-${customerId}`, JSON.stringify(cartItems));
+            } catch {
+                setCartError("Your shopping bag could not be saved on this device.");
+            }
+        }, 0);
+        return () => window.clearTimeout(request);
+    }, [authStatus, user?._id, user?.id, user?.role, cartItems, cartOwnerId, cartLoading]);
+
+    const isWishlistCustomer = authStatus === "authenticated" && user?.role === "customer";
+    const wishlistProductIds = useMemo(
+        () => wishlistProducts.map((product) => String(product._id)),
+        [wishlistProducts]
+    );
+    const cartCount = useMemo(
+        () => cartItems.reduce((total, item) => total + item.quantity, 0),
+        [cartItems]
+    );
+    const cartSubtotal = useMemo(
+        () => cartItems.reduce((total, item) => total + Number(item.product.price) * item.quantity, 0),
+        [cartItems]
+    );
+
     const contextValue = useMemo(() => ({
         user, authStatus,
         isAuthenticated: authStatus === "authenticated",
-        login, logout, setSession, clearSession
-    }), [user, authStatus, login, logout, setSession, clearSession]);
+        login, logout, setSession, clearSession,
+        wishlistProducts: isWishlistCustomer ? wishlistProducts : [],
+        wishlistProductIds: isWishlistCustomer ? wishlistProductIds : [],
+        wishlistLoading: isWishlistCustomer && wishlistLoading,
+        wishlistLoaded: isWishlistCustomer ? wishlistLoaded : authStatus !== "loading",
+        wishlistError: isWishlistCustomer ? wishlistError : "",
+        refreshWishlist, toggleWishlist,
+        cartItems: isWishlistCustomer ? cartItems : [],
+        cartCount: isWishlistCustomer ? cartCount : 0,
+        cartSubtotal: isWishlistCustomer ? cartSubtotal : 0,
+        cartLoading: isWishlistCustomer && cartLoading,
+        cartError: isWishlistCustomer ? cartError : "",
+        addToCart, updateCartQuantity, removeFromCart
+    }), [
+        user, authStatus, isWishlistCustomer, login, logout, setSession, clearSession,
+        wishlistProducts, wishlistProductIds, wishlistLoading, wishlistLoaded, wishlistError,
+        refreshWishlist, toggleWishlist, cartItems, cartCount, cartSubtotal, cartLoading, cartError,
+        addToCart, updateCartQuantity, removeFromCart
+    ]);
 
     return (
         <AuthContext.Provider value={contextValue}>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { FiGrid, FiImage, FiLayout, FiShield, FiTag, FiUsers } from 'react-icons/fi';
 import { useAuth } from '@/context/auth-context.jsx';
+import HoldToLogout from '@/components/shared/hold-to-logout';
 import styles from './admin-workspace.module.scss';
 
 const navigation = [
@@ -89,21 +90,24 @@ export default function AdminWorkspace({ children }) {
                 </nav>
 
                 <div className={styles.sidebarBottom}>
-                    <span className={styles.sidebarAvatar}>{initials}</span>
-                    <span className={styles.sidebarIdentity}>
-                        <strong>{displayName}</strong>
-                        <small>
-                            {authStatus === 'loading'
-                                ? 'Checking session'
-                                : isAuthenticated
-                                    ? 'Administrator'
-                                    : 'Signed out'}
-                        </small>
-                    </span>
-                    <span
-                        className={`${styles.onlineDot} ${isAuthenticated ? '' : styles.offlineDot}`}
-                        aria-label={isAuthenticated ? 'Signed in' : 'Not signed in'}
-                    />
+                    <div className={styles.sidebarAccount}>
+                        <span className={styles.sidebarAvatar}>{initials}</span>
+                        <span className={styles.sidebarIdentity}>
+                            <strong>{displayName}</strong>
+                            <small>
+                                {authStatus === 'loading'
+                                    ? 'Checking session'
+                                    : isAuthenticated
+                                        ? 'Administrator'
+                                        : 'Signed out'}
+                            </small>
+                        </span>
+                        <span
+                            className={`${styles.onlineDot} ${isAuthenticated ? '' : styles.offlineDot}`}
+                            aria-label={isAuthenticated ? 'Signed in' : 'Not signed in'}
+                        />
+                    </div>
+                    <HoldToLogout variant="sidebar" />
                 </div>
             </aside>
 

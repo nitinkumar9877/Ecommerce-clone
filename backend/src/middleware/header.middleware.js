@@ -1,4 +1,4 @@
-const { updateHeaderSchema } = require("./header.validation");
+const { updateHeaderSchema } = require("../modules/header/header.validation");
 
 const parseArrayField = (value) => {
     if (Array.isArray(value)) {

@@ -1,6 +1,6 @@
-const { bannerValidationSchema } = require("./banner.validation.js");
-const { uploadImage } = require("../../middleware/files.middleware.js");
-const BannerModel = require("../../model/banner.model.js");
+const { bannerValidationSchema } = require("../modules/banner/banner.validation.js");
+const { uploadImage } = require("./files.middleware.js");
+const BannerModel = require("../model/banner.model.js");
 
 const uploadBannerImage = (req, res, next) => {
     uploadImage.single("banner")(req, res, (error) => {

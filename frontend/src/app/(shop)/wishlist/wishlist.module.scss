@@ -1,0 +1,380 @@
+.page {
+  min-height: calc(100vh - 72px);
+  padding: clamp(2rem, 5vw, 4.5rem) 4% 5rem;
+  animation: wishlistEnter 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.container {
+  width: 100%;
+  max-width: 1340px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  h1 {
+    margin: 0.15rem 0 0;
+    color: #172033;
+    font-size: clamp(2rem, 4vw, 3rem);
+    letter-spacing: -0.06em;
+  }
+
+  p:last-child {
+    margin-top: 0.3rem;
+    color: #718096;
+    font-size: 0.9rem;
+  }
+}
+
+.icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #ffe4e6;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fff1f2, #fff);
+  color: #e11d48;
+  box-shadow: 0 10px 24px rgb(225 29 72 / 10%);
+
+  svg {
+    width: 25px;
+    height: 25px;
+    fill: rgb(225 29 72 / 12%);
+  }
+}
+
+.eyebrow {
+  color: #e11d48;
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.itemCount {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e7eaf0;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 8px 26px rgb(15 23 42 / 4%);
+  animation: cardEnter 360ms ease both;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 34px rgb(15 23 42 / 9%);
+  }
+}
+
+.image {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #f1f5f9;
+  color: #a5b4fc;
+  font-size: 2rem;
+
+  > a {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 280ms ease;
+  }
+
+  .card:hover & img {
+    transform: scale(1.045);
+  }
+}
+
+.removeAction {
+  position: absolute;
+  z-index: 1;
+  top: 0.7rem;
+  right: 0.7rem;
+}
+
+.cardBody {
+  padding: 1rem;
+
+  > p {
+    display: -webkit-box;
+    min-height: 2.5rem;
+    overflow: hidden;
+    margin: 0.45rem 0 0;
+    color: #64748b;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.productName {
+  display: block;
+  overflow: hidden;
+  color: #172033;
+  font-size: 1rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: #4f46e5;
+  }
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #f1f5f9;
+
+  strong {
+    color: #172033;
+    font-size: 1rem;
+  }
+}
+
+.inStock,
+.outOfStock {
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.inStock {
+  color: #15803d;
+}
+
+.outOfStock {
+  color: #be123c;
+}
+
+.sellerLink {
+  display: inline-flex;
+  margin-top: 0.75rem;
+  color: #4f46e5;
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.buyNowAction {
+  display: flex;
+  width: max-content;
+  margin-top: 0.75rem;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(2rem, 7vw, 4.5rem) 1rem;
+  border: 1px dashed #d5dae4;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 82%);
+  text-align: center;
+
+  > svg {
+    width: 35px;
+    height: 35px;
+    color: #a5b4fc;
+  }
+
+  h2 {
+    margin-top: 1rem;
+    color: #172033;
+    font-size: clamp(1.15rem, 2.5vw, 1.5rem);
+  }
+
+  p {
+    max-width: 440px;
+    margin-top: 0.45rem;
+    color: #718096;
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+}
+
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.3rem;
+  padding: 0.75rem 1rem;
+  border-radius: 11px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgb(79 70 229 / 20%);
+  transition: transform 160ms ease, background 160ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    background: #4338ca;
+  }
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fff7f7;
+  color: #991b1b;
+  font-size: 0.82rem;
+
+  button {
+    margin-left: auto;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #991b1b;
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+  }
+}
+
+.skeleton {
+  min-height: 295px;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #eef2f7 25%, #f8fafc 45%, #eef2f7 65%);
+  background-size: 220% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes wishlistEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@media (max-width: 1050px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .cardBody {
+    padding: 0.75rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .page {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 1.4rem;
+  }
+
+  .heading {
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+
+  .icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 14px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .image {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .card,
+  .skeleton {
+    animation: none;
+  }
+
+  .card,
+  .image img,
+  .primaryLink {
+    transition: none;
+  }
+}

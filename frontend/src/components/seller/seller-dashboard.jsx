@@ -150,7 +150,7 @@ export default function SellerDashboard() {
                                     <FiEye aria-hidden="true" /> Preview store
                                 </Link>
                             )}
-                            <Link className={styles.primaryButton} href="/seller/products/new">
+                            <Link className={styles.primaryButton} href="/me-seller/products/new">
                                 <FiPlus aria-hidden="true" /> Add a product
                             </Link>
                         </div>
@@ -186,7 +186,7 @@ export default function SellerDashboard() {
                             <p className={styles.eyebrow}>Your catalog</p>
                             <h2 id="recent-products-title">Recently updated products</h2>
                         </div>
-                        <Link className={styles.textLink} href="/seller/products">Manage all products <FiArrowUpRight aria-hidden="true" /></Link>
+                        <Link className={styles.textLink} href="/me-seller/products">Manage all products <FiArrowUpRight aria-hidden="true" /></Link>
                     </div>
 
                     {loading && products.length === 0 ? (
@@ -198,7 +198,7 @@ export default function SellerDashboard() {
                             <span><FiBox aria-hidden="true" /></span>
                             <h3>Your catalog is ready for its first product</h3>
                             <p>Create a listing to start building your storefront.</p>
-                            <Link className={styles.primaryButton} href="/seller/products/new"><FiPlus aria-hidden="true" /> Create a product</Link>
+                            <Link className={styles.primaryButton} href="/me-seller/products/new"><FiPlus aria-hidden="true" /> Create a product</Link>
                         </div>
                     ) : (
                         <div className={styles.productGrid}>
@@ -213,7 +213,7 @@ export default function SellerDashboard() {
                                         key={product._id}
                                         style={{ '--seller-delay': `${(index % 4) * 55}ms` }}
                                     >
-                                        <Link className={styles.productImage} href={`/seller/products/${product._id}`} aria-label={`Edit ${product.productName}`}>
+                                        <Link className={styles.productImage} href={`/me-seller/products/${product._id}`} aria-label={`Edit ${product.productName}`}>
                                             {product.images?.[0]?.url
                                                 ? <img src={product.images[0].url} alt={product.productName || 'Product'} />
                                                 : <FiBox aria-hidden="true" />}
@@ -282,7 +282,7 @@ export default function SellerDashboard() {
                         ) : (
                             <p className={styles.insightFootnote}>Category activity will appear here once you add products.</p>
                         )}
-                        <Link className={styles.textLink} href="/seller/products">Explore catalog <FiArrowUpRight aria-hidden="true" /></Link>
+                        <Link className={styles.textLink} href="/me-seller/products">Explore catalog <FiArrowUpRight aria-hidden="true" /></Link>
                     </article>
                 </section>
             </div>

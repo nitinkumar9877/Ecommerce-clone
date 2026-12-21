@@ -7,7 +7,7 @@ const { createCategory,
     getOwnerFilterCategoryProducts,
     getFilterCategoryProducts
 } = require('./category.controller.js');
-const { validateCreateCategory, findCategory } = require('./category.middleware.js');
+const { validateCreateCategory, findCategory } = require('../../middleware/category.middleware.js');
 
 const categoryRouter = Router();
 

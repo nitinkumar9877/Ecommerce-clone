@@ -1,9 +1,8 @@
 const mongoose = require("mongoose");
-const { uploadImage } = require("../../middleware/files.middleware");
-const { isProduct } = require("./products.service");
-const { createProductSchema } = require("./products.validation");
-const ProductModel = require("../../model/product.model");
-const userModel = require("../../model/user.model");
+const { uploadImage } = require("./files.middleware.js");
+const { createProductSchema } = require("../modules/products/products.validation.js");
+const ProductModel = require("../model/product.model.js");
+const userModel = require("../model/user.model");
 
 const ProductMiddleware = (req, res, next) => {
     const { productName, description, price, stock, category } = req.body;

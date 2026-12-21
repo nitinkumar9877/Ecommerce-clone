@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { FiAlertCircle } from "react-icons/fi";
 import { useAuth } from "@/context/auth-context";
 import styles from "@/components/rolegate/role-gate.module.scss";
 export default function RoleGate({ role, children }) {
-
+    const pathname = usePathname();
     const { user, authStatus, isAuthenticated } = useAuth();
     const pageClass = role === "seller" ? styles.sellerPage : styles.page;
+    const loginHref = `/login?next=${encodeURIComponent(pathname || (role === "admin" ? "/admin" : "/me-seller"))}`;
 
     // Wait until session restoration finishes.
     if (authStatus === "loading") {
@@ -28,7 +30,7 @@ export default function RoleGate({ role, children }) {
                     <div>
                         <h1>Access required</h1>
                         <p>Please sign in to continue.</p>
-                        <Link className={styles.button} href="/login" >
+                        <Link className={styles.button} href={loginHref}>
                             Go to sign in
                         </Link>
                     </div>

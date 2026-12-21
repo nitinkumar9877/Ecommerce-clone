@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { FiAlertCircle, FiPackage, FiSearch } from 'react-icons/fi';
 import { categoryAPIs } from '@/services/catalog.services';
 import { productAPIs } from '@/services/product.services';
+import BuyNowButton from './buy-now-button';
+import WishlistButton from './wishlist-button';
 import styles from './product-catalog.module.scss';
 
 function getError(error) {
@@ -122,14 +124,25 @@ export default function ProductCatalog() {
                             return (
                                 <article className={styles.card} key={product._id} style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}>
                                     <div className={styles.image}>
-                                        {product.images?.[0]?.url ? (
-                                            <img src={product.images[0].url} alt={product.productName} loading="lazy" />
-                                        ) : <FiPackage aria-hidden="true" />}
+                                        <Link
+                                            className={styles.productImageLink}
+                                            href={`/products/${product._id}`}
+                                            aria-label={`View ${product.productName}`}
+                                        >
+                                            {product.images?.[0]?.url ? (
+                                                <img src={product.images[0].url} alt={product.productName} loading="lazy" />
+                                            ) : <FiPackage aria-hidden="true" />}
+                                        </Link>
+                                        <WishlistButton
+                                            product={product}
+                                            returnTo={`/products/${product._id}`}
+                                            className={styles.wishlistAction}
+                                        />
                                         {product.stock <= 0 && <span className={styles.outOfStock}>Out of stock</span>}
                                     </div>
                                     <div className={styles.cardBody}>
                                         <span className={styles.productCategory}>{category?.categoryType || 'Shop favorite'}</span>
-                                        <h3>{product.productName}</h3>
+                                        <h3><Link href={`/products/${product._id}`}>{product.productName}</Link></h3>
                                         <p>{product.description}</p>
                                         {sellerId(product) && (
                                             <Link className={styles.sellerLink} href={`/seller/${sellerId(product)}`}>
@@ -140,6 +153,12 @@ export default function ProductCatalog() {
                                             <strong>${Number(product.price).toFixed(2)}</strong>
                                             <span>{product.stock > 0 ? 'In stock' : 'Unavailable'}</span>
                                         </div>
+                                        <BuyNowButton
+                                            product={product}
+                                            returnTo={`/products/${product._id}`}
+                                            compact
+                                            className={styles.buyNowAction}
+                                        />
                                     </div>
                                 </article>
                             );

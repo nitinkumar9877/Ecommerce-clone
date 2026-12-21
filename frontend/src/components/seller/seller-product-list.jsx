@@ -98,7 +98,7 @@ export default function SellerProductList() {
                             <FiRefreshCw className={refreshing ? styles.spinning : ''} aria-hidden="true" />
                             Refresh
                         </button>
-                        <Link className={styles.addButton} href="/seller/products/new">
+                        <Link className={styles.addButton} href="/me-seller/products/new">
                             <FiPlus aria-hidden="true" /> Add product
                         </Link>
                     </div>
@@ -162,7 +162,7 @@ export default function SellerProductList() {
                             <span><FiBox aria-hidden="true" /></span>
                             <h3>{products.length ? 'No matching products' : 'No products in your catalog yet'}</h3>
                             <p>{products.length ? 'Try another search or filter.' : 'Create your first listing to get your store started.'}</p>
-                            {!products.length && <Link className={styles.addButton} href="/seller/products/new"><FiPlus aria-hidden="true" /> Add a product</Link>}
+                            {!products.length && <Link className={styles.addButton} href="/me-seller/products/new"><FiPlus aria-hidden="true" /> Add a product</Link>}
                         </div>
                     ) : (
                         <div className={styles.productList}>
@@ -192,7 +192,7 @@ export default function SellerProductList() {
                                             <strong>{formatMoney(product.price)}</strong>
                                         </div>
                                         <div className={styles.productActions}>
-                                            <Link className={styles.editButton} href={`/seller/products/${product._id}`}>
+                                            <Link className={styles.editButton} href={`/me-seller/products/${product._id}`}>
                                                 <FiEdit2 aria-hidden="true" /> Edit
                                             </Link>
                                             <button

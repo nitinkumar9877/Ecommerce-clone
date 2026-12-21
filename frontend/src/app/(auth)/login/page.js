@@ -13,7 +13,25 @@ export default function LoginAccount() {
         if (!user) {
             throw new Error('Login could not be completed. Please try again.');
         }
-        router.replace('/');
+
+        if (user.role === 'admin') {
+            router.replace('/admin');
+            return;
+        }
+        if (user.role === 'seller') {
+            router.replace('/me-seller');
+            return;
+        }
+
+        const next = new URLSearchParams(window.location.search).get('next');
+        const safeNext = next?.startsWith('/') && !next.startsWith('//')
+            ? next.split(/[?#]/)[0]
+            : '';
+        const isProtectedOrAuthPage = ['/admin', '/me-seller', '/header', '/login', '/user-register', '/seller-register', '/forget-password'].some((path) => (
+            safeNext === path || safeNext.startsWith(`${path}/`)
+        ));
+        const isSellerPage = safeNext === '/seller' || safeNext.startsWith('/seller/');
+        router.replace(safeNext && !isProtectedOrAuthPage && !isSellerPage ? next : '/customer');
     };
     return (
         <div className={styles['wrapper']}>

@@ -2,28 +2,28 @@
 
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import {
     FiBox,
     FiGrid,
-    FiLogOut,
     FiPlus,
     FiShoppingBag,
     FiUser,
 } from 'react-icons/fi';
 import { useAuth } from '@/context/auth-context';
+import HoldToLogout from '@/components/shared/hold-to-logout';
 import styles from '@/components/styles/seller/seller-workspace.module.scss';
 
 const navigation = [
-    { href: '/seller', label: 'Dashboard', icon: FiGrid },
-    { href: '/seller/products', label: 'Products', icon: FiBox },
-    { href: '/seller/products/new', label: 'Add product', icon: FiPlus },
+    { href: '/me-seller', label: 'Dashboard', icon: FiGrid },
+    { href: '/me-seller/products', label: 'Products', icon: FiBox },
+    { href: '/me-seller/products/new', label: 'Add product', icon: FiPlus },
 ];
 
 function NavigationLinks({ pathname }) {
     return navigation.map(({ href, label, icon: Icon }) => {
-        const active = pathname && (href === '/seller'
+        const active = pathname && (href === '/me-seller'
             ? pathname === href
             : pathname === href || pathname.startsWith(`${href}/`));
         return (
@@ -46,10 +46,8 @@ function SellerNavigation() {
 }
 
 export default function SellerWorkspace({ children }) {
-    const { user, logout, isAuthenticated, authStatus } = useAuth();
-    const router = useRouter();
+    const { user, isAuthenticated, authStatus } = useAuth();
     const mainRef = useRef(null);
-    const [logoutError, setLogoutError] = useState('');
     const displayName = user?.name || user?.username || 'Seller';
     const initials = displayName
         .split(/\s+/)
@@ -102,20 +100,10 @@ export default function SellerWorkspace({ children }) {
         };
     }, []);
 
-    const handleLogout = async () => {
-        setLogoutError('');
-        try {
-            await logout();
-            router.replace('/login');
-        } catch (error) {
-            setLogoutError(error?.message || 'Unable to sign out right now.');
-        }
-    };
-
     return (
         <div className={styles.workspace}>
             <header className={styles.topbar}>
-                <Link className={styles.brand} href="/seller" aria-label="Seller dashboard home">
+                <Link className={styles.brand} href="/me-seller" aria-label="Seller dashboard home">
                     <span className={styles.brandMark}><FiShoppingBag aria-hidden="true" /></span>
                     <span className={styles.brandName}>ShopSphere<span>SELLER STUDIO</span></span>
                 </Link>
@@ -139,9 +127,7 @@ export default function SellerWorkspace({ children }) {
                                 <span className={styles.avatar}>{initials}</span>
                                 <span className={styles.accountName}>{displayName}</span>
                             </span>
-                            <button className={styles.logoutButton} type="button" onClick={handleLogout} aria-label="Sign out">
-                                <FiLogOut aria-hidden="true" />
-                            </button>
+                            <HoldToLogout variant="dashboard" />
                         </>
                     ) : authStatus !== 'loading' ? (
                         <Link className={styles.storeLink} href="/login">Sign in</Link>
@@ -149,7 +135,6 @@ export default function SellerWorkspace({ children }) {
                 </div>
             </header>
 
-            {logoutError && <p className={styles.logoutError} role="alert">{logoutError}</p>}
             <div className={styles.main} ref={mainRef}>{children}</div>
         </div>
     );

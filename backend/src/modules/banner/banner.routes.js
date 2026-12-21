@@ -7,7 +7,7 @@ const {
     uploadBannerImage,
     bannerLimit,
     findBanner,
-} = require("./banner.middleware");
+} = require("../../middleware/banner.middleware.js");
 
 const bannerRouter = Router();
 

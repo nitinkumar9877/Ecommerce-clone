@@ -309,7 +309,7 @@ const findUserByEmail = async (req, res, next) => {
 
 const findUserById = async (req, res, next) => {
     try {
-        const userId = req.userId || req.params?.userId || req.body?.userId || req.query?.userId || req.params?.id;
+        const userId = req.userId || req.params?.userId || req.body?.userId || req.query?.userId || req.products?._id ||req.params?.id  ;
         if (!userId) {
             return res.status(400).json({
                 success: false,

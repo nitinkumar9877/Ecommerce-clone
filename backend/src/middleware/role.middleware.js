@@ -43,4 +43,15 @@ const isownerOrAdmin = async (req, res, next) => {
     next();
 }
 
-module.exports = { checkRole, requireAdmin, requireSeller, isownerOrAdmin ,};
+const requireCustomer = async (req, res, next) => {
+    const user = req.user;
+    if (user.role !== "customer") {
+        return res.status(403).json({
+            success: false,
+            message: "Only customers are allow for this operation"
+        })
+    }
+    next();
+}
+
+module.exports = { checkRole, requireAdmin, requireSeller, isownerOrAdmin, requireCustomer };

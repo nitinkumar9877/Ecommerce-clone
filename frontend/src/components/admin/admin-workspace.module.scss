@@ -103,11 +103,19 @@
 
 .sidebarBottom {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
   margin-top: auto;
   padding: 0.85rem 0.35rem 0.1rem;
   border-top: 1px solid #2a394d;
+}
+
+.sidebarAccount {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
 }
 
 .sidebarAvatar {
@@ -241,8 +249,14 @@
   .brandText,
   .navHeading,
   .navLink span,
-  .sidebarBottom {
+  .sidebarAccount {
     display: none;
+  }
+
+  .sidebarBottom {
+    width: 100%;
+    align-items: center;
+    padding-inline: 0;
   }
 
   .navigation {
@@ -293,6 +307,13 @@
     flex-direction: row;
     gap: 0.2rem;
     overflow-x: auto;
+  }
+
+  .sidebarBottom {
+    width: auto;
+    margin: 0 0 0 0.3rem;
+    padding: 0;
+    border: 0;
   }
 
   .navLink {

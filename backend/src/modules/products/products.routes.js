@@ -11,7 +11,7 @@ const {
     getProduct
 } = require("./products.controller");
 
-const { ProductMiddleware, uploadProductImages, checkProduct, checkProductOwner} = require("./products.middleware.js");
+const { ProductMiddleware, uploadProductImages, checkProduct, checkProductOwner} = require("../../middleware/products.middleware.js");
 const productsRouter = Router();
 
 productsRouter.post(

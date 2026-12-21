@@ -4,9 +4,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FiMenu, FiSearch, FiShoppingBag } from 'react-icons/fi';
+import { FiHeart, FiMenu, FiSearch, FiShoppingBag, FiUser } from 'react-icons/fi';
 import { headerAPIs } from '@/services/header.services';
 import { useAuth } from '@/context/auth-context';
+import HoldToLogout from '@/components/shared/hold-to-logout';
 import styles from '../styles/header.module.scss';
 
 const authRouteByKey = {
@@ -18,8 +19,7 @@ const authRouteByKey = {
 export default function HeaderDisplay() {
     const [header, setHeader] = useState(null);
     const [menuOpen, setMenuOpen] = useState(false);
-    const [logoutError, setLogoutError] = useState('');
-    const { authStatus, isAuthenticated, logout } = useAuth();
+    const { authStatus, isAuthenticated, user, wishlistProductIds, cartCount } = useAuth();
 
     useEffect(() => {
         let active = true;
@@ -40,25 +40,17 @@ export default function HeaderDisplay() {
         };
     }, []);
 
-    if (!header) {
-        return null;
-    }
-
-    const handleLogout = async () => {
-        setLogoutError('');
-        try {
-            await logout();
-        } catch {
-            setLogoutError('Your local session ended, but the server could not confirm logout.');
-        }
-    };
-
-    const visibleLinks = (header.navLinks || []).filter((link) => link.isVisible);
-    const authLinks = header.authLinks || [];
+    const visibleLinks = (header?.navLinks || []).filter((link) => link.isVisible);
+    const authLinks = header?.authLinks?.length
+        ? header.authLinks
+        : [
+            { key: 'login', label: 'Sign in' },
+            { key: 'registerCustomer', label: 'Create account' },
+        ];
     return (
         <header className={styles.displayHeader}>
             <Link href="/" className={styles.brand} aria-label="ShopSphere home">
-                {header.logo?.url ? (
+                {header?.logo?.url ? (
                     <img src={header.logo.url} alt="" className={styles.logo} />
                 ) : (
                     <FiShoppingBag aria-hidden="true" />
@@ -90,16 +82,40 @@ export default function HeaderDisplay() {
                 <label className={styles.search}>
                     <FiSearch aria-hidden="true" />
                     <span className={styles.visuallyHidden}>Search</span>
-                    <input type="search" placeholder={header.searchPlaceholder || 'Search products...'} />
+                    <input type="search" placeholder={header?.searchPlaceholder || 'Search products...'} />
                 </label>
                 {authStatus === 'loading' ? null : isAuthenticated ? (
-                    <button
-                        type="button"
-                        className={`${styles.secondaryAction} ${styles.logoutButton}`}
-                        onClick={handleLogout}
-                    >
-                        Sign out
-                    </button>
+                    <>
+                        {user?.role === 'customer' && (
+                            <>
+                                <Link
+                                    href="/wishlist"
+                                    className={styles.iconAction}
+                                    aria-label={`Wishlist, ${wishlistProductIds.length} saved products`}
+                                    title="Wishlist"
+                                >
+                                    <FiHeart aria-hidden="true" />
+                                    {wishlistProductIds.length > 0 && (
+                                        <span className={styles.wishlistCount}>{wishlistProductIds.length}</span>
+                                    )}
+                                </Link>
+                                <Link
+                                    href="/cart"
+                                    className={styles.iconAction}
+                                    aria-label={`Shopping bag, ${cartCount} items`}
+                                    title="Shopping bag"
+                                >
+                                    <FiShoppingBag aria-hidden="true" />
+                                    {cartCount > 0 && <span className={styles.cartCount}>{cartCount}</span>}
+                                </Link>
+                                <Link href="/profile" className={styles.profileAction}>
+                                    <FiUser aria-hidden="true" />
+                                    <span>Profile</span>
+                                </Link>
+                            </>
+                        )}
+                        <HoldToLogout variant="header" />
+                    </>
                 ) : authLinks.map((link) => (
                     <Link
                         key={link.key}
@@ -109,7 +125,6 @@ export default function HeaderDisplay() {
                         {link.label}
                     </Link>
                 ))}
-                {logoutError && <p className={styles.logoutError} role="alert">{logoutError}</p>}
             </div>
         </header>
     );

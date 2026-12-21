@@ -4,11 +4,11 @@ import ProductCatalog from '@/components/shop/product-catalog';
 
 const Home = () => {
     return (
-        <>
+        <div className="home-page-transition">
             <HeaderDisplay />
             <BannerDisplay />
             <ProductCatalog />
-        </>
+        </div>
     );
 }
 
