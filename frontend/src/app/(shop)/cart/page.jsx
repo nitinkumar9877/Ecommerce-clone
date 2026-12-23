@@ -3,9 +3,11 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { FiAlertCircle, FiArrowLeft, FiMinus, FiPackage, FiPlus, FiShoppingBag, FiTrash2 } from 'react-icons/fi';
 import { useAuth } from '@/context/auth-context';
+import CodCheckout from '@/components/orders/cod-checkout';
 import styles from './cart.module.scss';
 
 const formatMoney = (value) => new Intl.NumberFormat(undefined, {
@@ -15,6 +17,7 @@ const formatMoney = (value) => new Intl.NumberFormat(undefined, {
 }).format(Number(value) || 0);
 
 export default function CartPage() {
+    const router = useRouter();
     const {
         user,
         authStatus,
@@ -27,6 +30,7 @@ export default function CartPage() {
         removeFromCart,
     } = useAuth();
     const [error, setError] = useState('');
+    const [checkoutOpen, setCheckoutOpen] = useState(false);
     const isCustomer = authStatus === 'authenticated' && user?.role === 'customer';
 
     const changeQuantity = (productId, quantity) => {
@@ -36,6 +40,11 @@ export default function CartPage() {
         } catch (requestError) {
             setError(requestError.message || 'Unable to update quantity.');
         }
+    };
+
+    const handleOrderPlaced = (order) => {
+        cartItems.forEach(({ product }) => removeFromCart(product._id));
+        router.push(order?._id ? `/customer/orders/${order._id}` : '/customer/orders');
     };
 
     if (authStatus === 'loading' || (isCustomer && cartLoading)) {
@@ -133,12 +142,24 @@ export default function CartPage() {
                             <div><span>Items ({cartCount})</span><strong>{formatMoney(cartSubtotal)}</strong></div>
                             <div><span>Shipping</span><strong>Calculated at checkout</strong></div>
                             <div className={styles.total}><span>Subtotal</span><strong>{formatMoney(cartSubtotal)}</strong></div>
-                            <button type="button" className={styles.checkoutButton} disabled>
-                                Checkout unavailable
+                            <button
+                                type="button"
+                                className={styles.checkoutButton}
+                                aria-expanded={checkoutOpen}
+                                aria-controls="cod-checkout"
+                                onClick={() => setCheckoutOpen((open) => !open)}
+                            >
+                                {checkoutOpen ? 'Hide delivery details' : 'Continue to delivery'}
                             </button>
-                            <p className={styles.checkoutNote}>
-                                Your bag is ready. Order placement and payment need a backend checkout API, which this project does not currently provide.
-                            </p>
+                            <p className={styles.checkoutNote}>Cash on delivery is available. UPI is coming soon.</p>
+                            {checkoutOpen && (
+                                <CodCheckout
+                                    id="cod-checkout"
+                                    cartItems={cartItems}
+                                    user={user}
+                                    onOrderPlaced={handleOrderPlaced}
+                                />
+                            )}
                         </aside>
                     </div>
                 )}

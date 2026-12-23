@@ -32,7 +32,7 @@ const uploadProductImages = (req, res, next) => {
 
 const checkProduct = async (req, res, next) => {
     try {
-        const { id: productId } = req.params;
+        const { id: productId } = req.params || req.body || req.query;
         if (!productId) {
             return res.status(400).json({
                 success: false,

@@ -122,12 +122,13 @@ export default function ProductCatalog() {
                         {visibleProducts.map((product, index) => {
                             const category = categories.find((item) => item._id === String(categoryId(product)));
                             return (
-                                <article className={styles.card} key={product._id} style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}>
+                                <article className={styles.card} key={product._id} data-product-card={product._id} style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}>
                                     <div className={styles.image}>
                                         <Link
                                             className={styles.productImageLink}
                                             href={`/products/${product._id}`}
                                             aria-label={`View ${product.productName}`}
+                                            data-product-image={product._id}
                                         >
                                             {product.images?.[0]?.url ? (
                                                 <img src={product.images[0].url} alt={product.productName} loading="lazy" />

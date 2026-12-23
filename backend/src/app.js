@@ -10,6 +10,7 @@ const adminRouter = require("./modules/admin/admin.routes.js");
 const categoryRouter = require("./modules/category/category.routes.js");
 const sellerRouter = require("./modules/seller/seller.routes.js");
 const wishlistRouter = require("./modules/wishlist/wishlist.routes.js");
+const customerRoutes = require("./modules/customer/customer.routes.js");
 
 const allowedOrigins = (process.env.FRONTEND_URL || "")
 	.split(",")
@@ -47,6 +48,7 @@ app.use("/api/banner", bannerRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/products", productsRouter);
 app.use("/api/categories", categoryRouter);
-app.use("/api/seller", sellerRouter)
-app.use("/api/wishlist",wishlistRouter)
+app.use("/api/seller", sellerRouter);
+app.use("/api/wishlist",wishlistRouter);
+app.use("/api/customer", customerRoutes);
 module.exports = app;

@@ -12,7 +12,6 @@ const registerValidationsSchema = z.object({
             /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/,
             "Password must contain uppercase, lowercase, number and special character"
         ),
-
     phoneNum: z.string().regex(/^[0-9]{10}$/, "Phone number must contain exactly 10 digits")
 });
 

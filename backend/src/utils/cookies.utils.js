@@ -1,5 +1,4 @@
 const jwt = require("jsonwebtoken");
-
 const configData = require("../config/environment.config.js");
 const isProduction = configData.NODE_ENV === "production";
 const crossSiteSameSite = isProduction ? "none" : "lax";

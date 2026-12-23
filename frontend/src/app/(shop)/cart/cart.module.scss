@@ -268,12 +268,18 @@
   min-height: 44px;
   border: 0;
   border-radius: 10px;
-  background: #cbd5e1;
-  color: #475569;
+  background: #0b8178;
+  color: #ffffff;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 800;
-  cursor: not-allowed;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    background: #07695f;
+  }
 }
 
 .checkoutNote {
@@ -409,7 +415,8 @@
 
   .backLink,
   .item,
-  .quantity button {
+  .quantity button,
+  .checkoutButton {
     transition: none;
   }
 }

@@ -8,6 +8,7 @@ import {
     FiBox,
     FiGrid,
     FiPlus,
+    FiPackage,
     FiShoppingBag,
     FiUser,
 } from 'react-icons/fi';
@@ -17,6 +18,7 @@ import styles from '@/components/styles/seller/seller-workspace.module.scss';
 
 const navigation = [
     { href: '/me-seller', label: 'Dashboard', icon: FiGrid },
+    { href: '/me-seller/orders', label: 'Orders', icon: FiPackage },
     { href: '/me-seller/products', label: 'Products', icon: FiBox },
     { href: '/me-seller/products/new', label: 'Add product', icon: FiPlus },
 ];

@@ -150,7 +150,7 @@
 
 .summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.9rem;
   margin: 1.1rem 0 3rem;
 }
@@ -214,6 +214,11 @@
 .userIcon {
   background: #f2efff;
   color: #765be5;
+}
+
+.orderIcon {
+  background: #e8f7f1;
+  color: #14826e;
 }
 
 .summaryArrow {
@@ -439,6 +444,7 @@
   }
 
   .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
   }
 

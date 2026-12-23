@@ -20,5 +20,41 @@ export const sellerAPIs = {
     getActiveProductsOfSeller: async (userId) => {
         const response = await api.get(`/seller/active-products/${userId}`);
         return response.data;
+    },
+    getSellerOrders: async () => {
+        const response = await api.get('/seller/order');
+        return response.data;
+    },
+    getCancelledOrders: async () => {
+        const response = await api.get('/seller/order/cancelled');
+        return response.data;
+    },
+    confirmOrder: async (orderId) => {
+        const response = await api.patch(`/seller/order/confirmed/${orderId}`);
+        return response.data;
+    },
+    getOrderById: async (orderId) => {
+        const response = await api.get(`/seller/order/${orderId}`);
+        return response.data;
+    },
+    getCompletedOrders: async () => {
+        const response = await api.get('/seller/order/completed');
+        return response.data;
+    },
+    getPendingConfirmationOrders: async () => {
+        const response = await api.get('/seller/order/pending-confirmation');
+        return response.data;
+    },
+    completeProcessing: async (orderId) => {
+        const response = await api.patch(`/seller/order/complete-processing-step/${orderId}`);
+        return response.data;
+    },
+    getAllReturnedOrders: async () => {
+        const response = await api.get('/seller/order/returned');
+        return response.data;
+    },
+    getCompletedDeliveries: async () => {
+        const response = await api.get('/seller/order/get-complete-delivery');
+        return response.data;
     }
 };

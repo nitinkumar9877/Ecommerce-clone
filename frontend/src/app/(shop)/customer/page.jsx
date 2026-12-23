@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FiArrowRight, FiHeart, FiShoppingBag, FiUser } from 'react-icons/fi';
+import { FiArrowRight, FiHeart, FiPackage, FiShoppingBag, FiUser } from 'react-icons/fi';
 import { useAuth } from '@/context/auth-context';
 import BuyNowButton from '@/components/shop/buy-now-button';
 import WishlistButton from '@/components/shop/wishlist-button';
@@ -62,6 +62,11 @@ export default function CustomerDashboardPage() {
                 </section>
 
                 <section className={styles.summary} aria-label="Your shopping overview">
+                    <Link href="/customer/orders" className={styles.summaryCard}>
+                        <span className={`${styles.summaryIcon} ${styles.orderIcon}`}><FiPackage aria-hidden="true" /></span>
+                        <span><small>Purchases</small><strong>My orders</strong></span>
+                        <FiArrowRight className={styles.summaryArrow} aria-hidden="true" />
+                    </Link>
                     <Link href="/wishlist" className={styles.summaryCard}>
                         <span className={`${styles.summaryIcon} ${styles.heartIcon}`}><FiHeart aria-hidden="true" /></span>
                         <span><small>Saved favorites</small><strong>{wishlistLoading ? '…' : wishlistProducts.length}</strong></span>

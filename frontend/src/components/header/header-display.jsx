@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FiHeart, FiMenu, FiSearch, FiShoppingBag, FiUser } from 'react-icons/fi';
+import { FiHeart, FiMenu, FiPackage, FiSearch, FiShoppingBag, FiUser } from 'react-icons/fi';
 import { headerAPIs } from '@/services/header.services';
 import { useAuth } from '@/context/auth-context';
 import HoldToLogout from '@/components/shared/hold-to-logout';
@@ -19,6 +19,7 @@ const authRouteByKey = {
 export default function HeaderDisplay() {
     const [header, setHeader] = useState(null);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [cartBump, setCartBump] = useState(0);
     const { authStatus, isAuthenticated, user, wishlistProductIds, cartCount } = useAuth();
 
     useEffect(() => {
@@ -38,6 +39,12 @@ export default function HeaderDisplay() {
         return () => {
             active = false;
         };
+    }, []);
+
+    useEffect(() => {
+        const animateCart = () => setCartBump((current) => current + 1);
+        window.addEventListener('cart:flight-complete', animateCart);
+        return () => window.removeEventListener('cart:flight-complete', animateCart);
     }, []);
 
     const visibleLinks = (header?.navLinks || []).filter((link) => link.isVisible);
@@ -104,9 +111,18 @@ export default function HeaderDisplay() {
                                     className={styles.iconAction}
                                     aria-label={`Shopping bag, ${cartCount} items`}
                                     title="Shopping bag"
+                                    data-cart-target="true"
                                 >
-                                    <FiShoppingBag aria-hidden="true" />
+                                    <FiShoppingBag key={cartBump} className={cartBump ? styles.cartBump : undefined} aria-hidden="true" />
                                     {cartCount > 0 && <span className={styles.cartCount}>{cartCount}</span>}
+                                </Link>
+                                <Link
+                                    href="/customer/orders"
+                                    className={`${styles.iconAction} ${styles.ordersAction}`}
+                                    aria-label="My orders"
+                                    title="My orders"
+                                >
+                                    <FiPackage aria-hidden="true" />
                                 </Link>
                                 <Link href="/profile" className={styles.profileAction}>
                                     <FiUser aria-hidden="true" />

@@ -59,20 +59,29 @@ The implemented frontend currently provides:
 - Admin seller approval, category management, banner management, and header settings
 - Seller product creation
 - Public approved-seller profile pages
+- Customer COD checkout and customer/seller order management pages
 
 The following areas are not implemented as working application features:
 
 - Product detail route
-- Cart
-- Checkout
 - Wishlist
-- Orders
 - Server-side route middleware
 - A mounted authenticated password-change form
-- A customer dashboard
 
 The seller dashboard route exists, but its statistics and profile are static demo content; the
 seller product-listing route is only a placeholder heading.
+
+### Checkout and orders
+
+- The cart places orders through the customer-only COD endpoint with product IDs, quantities,
+  and a validated delivery address. UPI is displayed as unavailable and is not integrated.
+- `/customer/orders` lists all, completed, and cancelled customer orders; detail pages support
+  hold-to-cancel only while an order is placed.
+- `/me-seller/orders` lists seller orders with awaiting-confirmation, completed, cancelled, and
+  returned filters. Seller actions advance placed → confirmed → processing; completed-delivery
+  records are read-only through the available routes.
+- Order requests use the shared authenticated Axios client. `RoleGate` improves the UI only;
+  backend access-token, role, and ownership checks remain authoritative.
 
 ## 2. Technology and commands
 

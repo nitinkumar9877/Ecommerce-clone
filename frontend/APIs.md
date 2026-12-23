@@ -46,3 +46,23 @@ http://localhost:2222/api/admin/update-seller-approval/:id By admin only
 http://localhost:2222/api/products/:id  <!-- for customer it will return only active product and approve and active seller product -->
 http://localhost:2222/api/wishlist/isProductInWishList/:id <!-- use login customer and :id is product id -->
 http://localhost:2222/api/wishlist/getAll <!-- fetch the wishlist product by the login customer and return only those product which is active and their seller is active and approved  -->
+
+
+http://localhost:2222/api/customer/order/cod <!-- in these only customer create the new order and these is Cash on delivery-->
+http://localhost:2222/api/customer/order <!-- get the all order of the login customer -->
+http://localhost:2222/api/customer/order/:orderId  <!-- The login customer get the selected order by using the category -->
+http://localhost:2222/api/customer/order/:orderId/cancel  <!-- only placed orders are allow to cancel and the login customer only cancel their orders -->
+http://localhost:2222/api/customer/order/cancelled  <!-- get all cancel orders of the login customer -->
+http://localhost:2222/api/customer/order/completed  <!-- get all completed orders of the login customer -->
+http://localhost:2222/api/seller/order <!-- get all orders of the login seller and it can access by the seller only -->
+http://localhost:2222/api/seller/order/cancelled  <!-- get all cancalled orders of the login seller -->
+http://localhost:2222/api/seller/order/completed <!-- get only completed order of the login seller -->
+http://localhost:2222/api/seller/order/pending-confirmation <!-- GET only placed orders awaiting confirmation for the login seller -->
+http://localhost:2222/api/seller/order/confirmed/:orderId  <!-- PATCH: only placed order can be confirmed by its product's login seller -->
+http://localhost:2222/api/seller/order/:orderId  <!-- GET order by ID only if it belongs to the login seller -->
+http://localhost:2222/api/seller/order/complete-processing-step/:orderID  <!-- PATCH: move confirmed order to processing -->
+http://localhost:2222/api/seller/order/get-complete-delivery  <!-- GET completed deliveries of the login seller -->
+http://localhost:2222/api/seller/order/returned  <!-- GET returned orders of the login seller -->
+
+Seller order actions require a valid access token and seller role. Status changes also verify
+that the order contains the seller's product and is in the expected prior state.

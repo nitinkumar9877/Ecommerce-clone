@@ -1,0 +1,1 @@
+remove the  complete delivery opation from the seller because it is not authenticate for this role ![alt text](image.png)
