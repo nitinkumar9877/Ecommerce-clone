@@ -1,100 +1,294 @@
+const mongoose = require("mongoose");
 const { randomUUID } = require("node:crypto");
 const OrderModel = require("../../../model/orders.model.js");
+const ProductModel = require("../../../model/product.model.js");
+const UserModel = require("../../../model/user.model.js");
 const { PAYMENT_STATUSES } = require("./order.constants.js");
-
-const createOrderError = (message, statusCode) => {
+const createOrderError = (message, statusCode = 400) => {
     const error = new Error(message);
     error.statusCode = statusCode;
-    return error;
+    error.isOrderValidationError = true;
+    throw error;
 };
 
-const createOrderService = async (paymentMethod, orderData, products, customerId) => {
-    const requestedProducts = new Map(
-        orderData.products.map(product => [product.productId, product.quantity])
-    );
+const createSingleProductOrder = async (
+    productData,
+    orderData,
+    customerId,
+    paymentMethod
+) => {
+    const session = await mongoose.startSession();
+    let createdOrder = null;
+    try {
+        await session.withTransaction(async () => {
+            const product = await ProductModel.findById(
+                productData.productId
+            ).session(session);
+            if (!product) {
+                createOrderError("Product not found", 404);
+            }
+            if (product.isActive !== true) {
+                createOrderError("Product is inactive");
+            }
+            const seller = await UserModel.findById(
+                product.seller
+            ).session(session);
+            if (!seller) {
+                createOrderError("Product seller not found", 404);
+            }
+            if (seller.role !== "seller") {
+                createOrderError("Product does not belong to a seller account");
+            }
+            if (seller.isActive !== true) {
+                createOrderError("Seller is inactive");
+            }
+            if (seller.isApproved !== true) {
+                createOrderError("Seller is not approved");
+            }
+            const updatedProduct = await ProductModel.findOneAndUpdate(
+                {
+                    _id: product._id,
+                    isActive: true,
+                    stock: {
+                        $gte: productData.quantity
+                    }
+                },
+                {
+                    $inc: {
+                        stock: -productData.quantity
+                    }
+                },
+                {
+                    new: true,
+                    session
+                }
+            );
 
-    const orderProducts = products.map(product => {
-        const quantity = requestedProducts.get(product._id.toString());
-        return {
-            product: product._id,
-            seller: product.seller._id,
-            productName: product.productName,
-            quantity,
-            pricePerUnit: product.price,
-            subtotal: product.price * quantity
-        };
-    });
-    return OrderModel.create({
-        user: customerId,
-        orderNumber: `ORD-${randomUUID().toUpperCase()}`,
-        products: orderProducts,
-        shippingAddress: orderData.shippingAddress,
-        paymentMethod,
-        paymentStatus: PAYMENT_STATUSES.PENDING,
-        totalAmount: orderProducts.reduce((total, product) => total + product.subtotal, 0)
-    });
+            if (!updatedProduct) {
+                const latestProduct = await ProductModel.findById(
+                    product._id
+                ).session(session);
+
+                if (!latestProduct) {
+                    createOrderError("Product no longer exists", 404);
+                }
+                if (latestProduct.isActive !== true) {
+                    createOrderError("Product is inactive");
+                }
+                createOrderError(
+                    `Insufficient stock. Available: ${latestProduct.stock}, Requested: ${productData.quantity}`
+                );
+            }
+
+            // 8. Calculate amount using database price
+            const pricePerUnit = product.price;
+            const subtotal = pricePerUnit * productData.quantity;
+
+            // 9. Create exactly ONE order document
+            const [order] = await OrderModel.create(
+                [{
+                    user: customerId,
+                    orderNumber: `ORD-${randomUUID().toUpperCase()}`,
+                    product: product._id,
+                    seller: seller._id,
+                    productName: product.productName,
+                    quantity: productData.quantity,
+                    pricePerUnit,
+                    subtotal,
+                    shippingAddress: orderData.shippingAddress,
+                    totalAmount: subtotal,
+                    paymentMethod,
+                    paymentStatus: PAYMENT_STATUSES.PENDING,
+
+                    orderStatus: "placed"
+                }],
+                { session }
+            );
+            createdOrder = order;
+        });
+        return createdOrder;
+    } finally {
+        await session.endSession();
+    }
 };
 
+// Process all products independently
+const createOrderService = async (paymentMethod, orderData, customerId) => {
+    const eligibleOrders = [];
+    const rejectedProducts = [];
+    for (const productData of orderData.products) {
+        try {
+            const order = await createSingleProductOrder(
+                productData,
+                orderData,
+                customerId,
+                paymentMethod
+            );
+            eligibleOrders.push({
+                _id: order._id,
+                orderId: order._id,
+                orderNumber: order.orderNumber,
+                productId: order.product,
+                productName: order.productName,
+                quantity: order.quantity,
+                totalAmount: order.totalAmount,
+                orderStatus: order.orderStatus,
+                paymentStatus: order.paymentStatus
+            });
+        } catch (error) {
+            if (error.isOrderValidationError) {
+                rejectedProducts.push({
+                    productId: productData.productId,
+                    requestedQuantity: productData.quantity,
+                    reason: error.message
+                });
+                continue;
+            }
+            throw error;
+        }
+    }
+    return {
+        summary: {
+            totalRequested: orderData.products.length,
+            totalAccepted: eligibleOrders.length,
+            totalRejected: rejectedProducts.length
+        },
+        eligibleOrders,
+        rejectedProducts
+    };
+};
+
+// Fetch customer orders
 const getCustomerOrdersService = async (customerId) => {
-    return await OrderModel.find({ user: customerId })
-        .populate("products.product", "productName price")
-        .populate("products.seller", "name email")
+    return OrderModel.find({ user: customerId })
+        .populate("product", "productName price images")
+        .populate("seller", "name email")
         .sort({ createdAt: -1 });
 };
 
+
+// Fetch one order by MongoDB ObjectId
 const getCustomerOrderByOrderIdService = async (customerId, orderId) => {
     if (!/^[0-9a-fA-F]{24}$/.test(orderId)) {
-        throw createOrderError("Invalid order ID", 400);
+        const error = new Error("Invalid order ID");
+        error.statusCode = 400;
+        throw error;
     }
 
-    const order = await OrderModel.findOne({ _id: orderId, user: customerId })
-        .populate("products.product", "productName price")
-        .populate("products.seller", "name email");
+    const order = await OrderModel.findOne({
+        _id: orderId,
+        user: customerId
+    })
+        .populate("product", "productName price images")
+        .populate("seller", "name email");
+
     if (!order) {
-        throw createOrderError("Order not found or does not belong to the customer", 404);
+        const error = new Error(
+            "Order not found or does not belong to the customer"
+        );
+        error.statusCode = 404;
+        throw error;
     }
+
     return order;
 };
 
+const allCancelOrdersService = async (customerId) => {
+    return OrderModel.find({
+        user: customerId,
+        orderStatus: "cancelled"
+    })
+        .populate("product", "productName price images")
+        .populate("seller", "name email")
+        .sort({ createdAt: -1 });
+};
 const cancelOrderService = async (customerId, orderId) => {
     if (!/^[0-9a-fA-F]{24}$/.test(orderId)) {
-        throw createOrderError("Invalid order ID", 400);
+        const error = new Error("Invalid order ID");
+        error.statusCode = 400;
+        throw error;
     }
-    const order = await OrderModel.findOneAndUpdate(
-        {
-            _id: orderId,
-            user: customerId,
-            orderStatus: "placed",
-            paymentStatus: { $ne: "paid" }
-        },
-        {
-            $set: {
-                orderStatus: "cancelled",
-                cancelledAt: new Date()
+
+    const session = await mongoose.startSession();
+
+    let cancelledOrder;
+
+    try {
+        await session.withTransaction(async () => {
+
+            const order = await OrderModel.findOne({
+                _id: orderId,
+                user: customerId,
+                orderStatus: "placed",
+                paymentStatus: { $ne: "paid" }
+            }).session(session);
+
+            if (!order) {
+                const existingOrder = await OrderModel.findOne({
+                    _id: orderId,
+                    user: customerId
+                }).session(session);
+
+                if (!existingOrder) {
+                    const error = new Error("Order not found");
+                    error.statusCode = 404;
+                    throw error;
+                }
+
+                const error = new Error(
+                    existingOrder.paymentStatus === "paid"
+                        ? "Paid orders require refund processing"
+                        : "Only placed orders can be cancelled"
+                );
+
+                error.statusCode = 409;
+                throw error;
             }
-        },
-        { new: true, runValidators: true }
-    );
-    if (order) {
-        return order;
-    }
 
-    const existingOrder = await OrderModel.findOne({ _id: orderId, user: customerId })
-        .select("orderStatus paymentStatus");
-    if (!existingOrder) {
-        throw createOrderError("Order not found or does not belong to the customer", 404);
-    }
-    if (existingOrder.paymentStatus === "paid") {
-        throw createOrderError("Paid orders cannot be cancelled without refund processing", 409);
-    }
-    throw createOrderError("Only orders with status 'placed' can be cancelled", 409);
-};
+            // Change order status
+            cancelledOrder = await OrderModel.findOneAndUpdate(
+                {
+                    _id: order._id,
+                    orderStatus: "placed",
+                    paymentStatus: { $ne: "paid" }
+                },
+                {
+                    $set: {
+                        orderStatus: "cancelled",
+                        cancelledAt: new Date()
+                    }
+                },
+                {
+                    new: true,
+                    session
+                }
+            );
 
-const allCancelOrdersService = async (customerId) => {
-    return OrderModel.find({ user: customerId, orderStatus: "cancelled" })
-        .populate("products.product", "productName price")
-        .populate("products.seller", "name email")
-        .sort({ createdAt: -1 });
+            if (!cancelledOrder) {
+                const error = new Error(
+                    "Order could not be cancelled"
+                );
+                error.statusCode = 409;
+                throw error;
+            }
+
+            // Restore reserved inventory
+            await ProductModel.updateOne(
+                { _id: order.product },
+                {
+                    $inc: {
+                        stock: order.quantity
+                    }
+                },
+                { session }
+            );
+        });
+
+        return cancelledOrder;
+
+    } finally {
+        await session.endSession();
+    }
 };
 
 module.exports = {

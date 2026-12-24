@@ -76,11 +76,7 @@ const getOrderById = async (req, res) => {
             data: order
         });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Error fetching order",
-            error: error.message
-        });
+        respondWithOrderError(res, error, "Error fetching order");
     }
 };
 

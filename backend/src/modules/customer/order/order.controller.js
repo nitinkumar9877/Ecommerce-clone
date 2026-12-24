@@ -11,18 +11,26 @@ const {
 const createCodOrder = async (req, res) => {
     try {
         const orderData = req.data;
-        const products = req.products;
         const customerId = req.user.id;
-        const newOrder = await createOrderService(PAYMENT_METHODS.COD, orderData, products, customerId);
-        return res.status(201).json({
-            success: true,
-            message: "Order created successfully",
-            order: newOrder
+        const result = await createOrderService(
+            PAYMENT_METHODS.COD,
+            orderData,
+            customerId
+        );
+        const hasAcceptedOrders = result.eligibleOrders.length > 0;
+        return res.status(hasAcceptedOrders ? 201 : 422).json({
+            success: hasAcceptedOrders,
+            message: hasAcceptedOrders
+                ? "Eligible products have been ordered successfully"
+                : "No products were eligible for ordering",
+            ...result,
+            order: hasAcceptedOrders ? result.eligibleOrders[0] : null
         });
     } catch (error) {
+        console.error("Create COD order error:", error);
         return res.status(500).json({
             success: false,
-            message: "Error creating order",
+            message: "Error creating orders",
             error: error.message
         });
     }
@@ -108,8 +116,8 @@ const allCompletedOrders = async (req, res) => {
     try {
         const customerId = req.user.id;
         const orders = await OrderModel.find({ user: customerId, orderStatus: "completed" })
-            .populate("products.product", "productName price")
-            .populate("products.seller", "name email")
+            .populate("product", "productName price images")
+            .populate("seller", "name email")
             .sort({ createdAt: -1 });
         return res.status(200).json({
             success: true,

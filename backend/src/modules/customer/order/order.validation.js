@@ -5,7 +5,7 @@ const productSchema = z.object({
         /^[0-9a-fA-F]{24}$/,
         "Invalid product ID"
     ),
-    quantity: z.number().int().positive()
+    quantity: z.number().int().min(1).max(1000)
 });
 
 const shippingAddressSchema = z.object({

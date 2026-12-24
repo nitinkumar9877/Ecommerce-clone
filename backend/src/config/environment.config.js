@@ -57,6 +57,26 @@ if (!process.env.ENCRYPTION_METHOD) {
     throw new Error("ENCRYPTION_METHOD is not define in the environment variable");
 };
 
+if (!process.env.STRIPE_PUBLISHABLE_KEY) {
+    throw new Error("STRIPE_PUBLISHABLE_KEY is not define in the environment variable");
+};
+
+if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error("STRIPE_SECRET_KEY is not define in the environment variable");
+};
+
+if (!process.env.STRIPE_WEBHOOK_SECRET) {
+    throw new Error("STRIPE_WEBHOOK_SECRET is not define in the environment variable");
+};
+
+if (!process.env.STRIPE_CURRENCY) {
+    throw new Error("STRIPE_CURRENCY is not define in the environment variable");
+};
+
+if (!process.env.FRONTEND_URL) {
+    throw new Error("FRONTEND_URL is not define in the environment variable");
+};
+
 const configData = {
     PORT: process.env.PORT,
     NODE_ENV: process.env.NODE_ENV,
@@ -72,6 +92,11 @@ const configData = {
     EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
     EMAIL_FROM: process.env.EMAIL_FROM,
     ENCRYPTION_METHOD: process.env.ENCRYPTION_METHOD,
+    STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    STRIPE_CURRENCY: process.env.STRIPE_CURRENCY,
+    FRONTEND_URL: process.env.FRONTEND_URL
 };
 
 module.exports = configData;

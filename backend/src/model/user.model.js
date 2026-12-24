@@ -8,7 +8,6 @@ const userSchema = mongoose.Schema({
         maxLength: 100,
         trim: true
     },
-
     username: {
         type: String,
         required: true,
@@ -48,6 +47,20 @@ const userSchema = mongoose.Schema({
     isApproved: {
         type: Boolean,
         default: false
+    },
+    stripeAccountId: {
+        type: String,
+        default: null
+    },
+    stripeAccountStatus: {
+        type: String,
+        enum: [
+            "NOT_CONNECTED",
+            "PENDING",
+            "ACTIVE",
+            "RESTRICTED"
+        ],
+        default: "NOT_CONNECTED"
     }
 }, { timestamps: true });
 

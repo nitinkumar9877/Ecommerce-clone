@@ -44,6 +44,10 @@ function getOrderProducts(order, role, sellerId) {
     });
 }
 
+function getProductImage(item) {
+    return item.product?.images?.[0]?.url || item.images?.[0]?.url;
+}
+
 function getOrderAmount(order, products, role) {
     if (role !== 'seller') return Number(order.totalAmount) || 0;
     return products.reduce((sum, item) => sum + (Number(item.subtotal) || Number(item.pricePerUnit) * Number(item.quantity) || 0), 0);
@@ -83,7 +87,11 @@ function OrderCard({ order, role, sellerId, busy, onCancel, onSellerAction }) {
             </div>
 
             <div className={styles.orderProducts}>
-                <span className={styles.productIcon}><FiPackage aria-hidden="true" /></span>
+                <span className={styles.orderProductImage}>
+                    {products[0] && getProductImage(products[0])
+                        ? <img src={getProductImage(products[0])} alt={products[0].productName || products[0].product?.productName || 'Product'} loading="lazy" />
+                        : <FiPackage aria-hidden="true" />}
+                </span>
                 <div>
                     <strong>{itemCount} {itemCount === 1 ? 'item' : 'items'}</strong>
                     <p>{products.slice(0, 2).map((item) => item.productName || item.product?.productName || 'Product').join(' · ')}{products.length > 2 ? ` + ${products.length - 2} more` : ''}</p>

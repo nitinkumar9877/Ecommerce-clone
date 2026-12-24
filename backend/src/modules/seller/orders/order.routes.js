@@ -21,9 +21,9 @@ orderRoutes.get("/completed", validateAccessToken, requireSeller, getAllComplete
 orderRoutes.get("/pending-confirmation", validateAccessToken, requireSeller, getAllPendingConfirmationOrders);
 orderRoutes.get("/get-complete-delivery", validateAccessToken, requireSeller, getCompletedDeliveries);
 orderRoutes.patch("/confirmed/:orderID", validateAccessToken, requireSeller, confirmOrder);
-orderRoutes.get("/:orderID", validateAccessToken, requireSeller, getOrderById);
 orderRoutes.patch("/complete-processing-step/:orderID", validateAccessToken, requireSeller, completeProcessing);
 orderRoutes.get("/returned", validateAccessToken, requireSeller, getAllReturnedOrders);
+orderRoutes.get("/:orderID", validateAccessToken, requireSeller, getOrderById);
 
 
 module.exports = orderRoutes;

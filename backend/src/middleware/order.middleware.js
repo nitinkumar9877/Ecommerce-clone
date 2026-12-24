@@ -17,12 +17,29 @@ const fetchProductsUsingIds = async (req, res, next) => {
     const productIds = req.data.products.map(product => product.productId);
     try {
         const products = await ProductModel.find({ _id: { $in: productIds } })
-            .select("productName price seller isActive")
+            .select("productName price stock seller isActive")
             .populate("seller", "role isActive isApproved");
         if (products.length !== productIds.length) {
             return res.status(404).json({
                 success: false,
                 message: "One or more products not found"
+            });
+        }
+        const insufficientStock = req.data.products
+            .map(requestedProduct => {
+                const product = products.find(item =>
+                    item._id.toString() === requestedProduct.productId
+                );
+                return product && requestedProduct.quantity > product.stock
+                    ? { productId: product._id, available: product.stock, requested: requestedProduct.quantity }
+                    : null;
+            })
+            .filter(Boolean);
+        if (insufficientStock.length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Insufficient stock for one or more products",
+                insufficientStock
             });
         }
         req.products = products;

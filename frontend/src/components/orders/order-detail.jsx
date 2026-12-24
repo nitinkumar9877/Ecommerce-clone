@@ -29,6 +29,10 @@ function sellerOwnsItem(item, sellerId) {
     return String(itemSellerId) === String(sellerId);
 }
 
+function getProductImage(item) {
+    return item.product?.images?.[0]?.url || item.images?.[0]?.url;
+}
+
 const milestones = ['placed', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'completed'];
 const statusNames = {
     placed: 'Order placed',
@@ -186,9 +190,14 @@ export default function OrderDetail({ orderId, role }) {
                                     const name = item.productName || item.product?.productName || 'Product';
                                     const price = Number(item.pricePerUnit ?? item.product?.price) || 0;
                                     const quantity = Number(item.quantity) || 0;
+                                    const imageUrl = getProductImage(item);
                                     return (
                                         <div className={styles.lineItem} key={`${item.product?._id || item.product || name}-${index}`}>
-                                            <span className={styles.lineIcon}><FiPackage aria-hidden="true" /></span>
+                                            <span className={styles.detailProductImage}>
+                                                {imageUrl
+                                                    ? <img src={imageUrl} alt={name} loading="lazy" />
+                                                    : <FiPackage aria-hidden="true" />}
+                                            </span>
                                             <div className={styles.lineDescription}><strong>{name}</strong><small>{quantity} × {formatMoney(price)}</small></div>
                                             <strong>{formatMoney(item.subtotal ?? price * quantity)}</strong>
                                         </div>
