@@ -5,7 +5,8 @@ const {
     getCustomerOrdersService,
     getCustomerOrderByOrderIdService,
     cancelOrderService,
-    allCancelOrdersService
+    allCancelOrdersService,
+    releaseReservedOrders
 } = require('./order.services.js');
 
 const createCodOrder = async (req, res) => {

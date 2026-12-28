@@ -1,5 +1,6 @@
 const PAYMENT_METHODS = Object.freeze({
-    COD: "COD"
+    COD: "COD",
+    STRIPE: "stripe"
 });
 
 const PAYMENT_STATUSES = Object.freeze({

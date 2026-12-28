@@ -12,11 +12,17 @@ const stripeWebhookEventSchema = new mongoose.Schema({
         required: true
     },
 
+    status: {
+        type: String,
+        enum: ["PROCESSING", "PROCESSED", "FAILED"],
+        default: "PROCESSING"
+    },
+
     processedAt: {
         type: Date,
         default: Date.now
     }
 }, { timestamps: true });
 
-const StripeWebhookEventModel = mongoose.model("StripeWebhookEvent",stripeWebhookEventSchema);
+const StripeWebhookEventModel = mongoose.model("StripeWebhookEvent", stripeWebhookEventSchema);
 module.exports = StripeWebhookEventModel;

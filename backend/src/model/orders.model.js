@@ -78,6 +78,7 @@ const orderSchema = new mongoose.Schema({
     orderStatus: {
         type: String,
         enum: [
+            "pending_payment",
             "placed",
             "confirmed",
             "processing",
@@ -107,12 +108,17 @@ const orderSchema = new mongoose.Schema({
         default: "usd"
     },
 
+    reservationExpiresAt: {
+        type: Date,
+        default: null
+    },
+
     inventoryStatus: {
         type: String,
         enum: ["RESERVED", "COMMITTED", "RELEASED"],
         default: "RESERVED"
     },
-    
+
     paidAt: Date,
     deliveredAt: Date,
     cancelledAt: Date

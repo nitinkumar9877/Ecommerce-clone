@@ -11,12 +11,7 @@ const createOrderError = (message, statusCode = 400) => {
     throw error;
 };
 
-const createSingleProductOrder = async (
-    productData,
-    orderData,
-    customerId,
-    paymentMethod
-) => {
+const createSingleProductOrder = async (productData, orderData, customerId, paymentMethod) => {
     const session = await mongoose.startSession();
     let createdOrder = null;
     try {
@@ -99,8 +94,8 @@ const createSingleProductOrder = async (
                     totalAmount: subtotal,
                     paymentMethod,
                     paymentStatus: PAYMENT_STATUSES.PENDING,
-
-                    orderStatus: "placed"
+                    orderStatus: paymentMethod === "stripe" ? "pending_payment" : "placed",
+                    inventoryStatus: paymentMethod === "stripe" ? "RESERVED" : "COMMITTED"
                 }],
                 { session }
             );
@@ -116,6 +111,7 @@ const createSingleProductOrder = async (
 const createOrderService = async (paymentMethod, orderData, customerId) => {
     const eligibleOrders = [];
     const rejectedProducts = [];
+    let totalCost = 0;
     for (const productData of orderData.products) {
         try {
             const order = await createSingleProductOrder(
@@ -124,6 +120,7 @@ const createOrderService = async (paymentMethod, orderData, customerId) => {
                 customerId,
                 paymentMethod
             );
+            totalCost += order.totalAmount;
             eligibleOrders.push({
                 _id: order._id,
                 orderId: order._id,
@@ -154,7 +151,8 @@ const createOrderService = async (paymentMethod, orderData, customerId) => {
             totalRejected: rejectedProducts.length
         },
         eligibleOrders,
-        rejectedProducts
+        rejectedProducts,
+        totalCost
     };
 };
 
@@ -165,7 +163,6 @@ const getCustomerOrdersService = async (customerId) => {
         .populate("seller", "name email")
         .sort({ createdAt: -1 });
 };
-
 
 // Fetch one order by MongoDB ObjectId
 const getCustomerOrderByOrderIdService = async (customerId, orderId) => {
@@ -202,17 +199,15 @@ const allCancelOrdersService = async (customerId) => {
         .populate("seller", "name email")
         .sort({ createdAt: -1 });
 };
+
 const cancelOrderService = async (customerId, orderId) => {
     if (!/^[0-9a-fA-F]{24}$/.test(orderId)) {
         const error = new Error("Invalid order ID");
         error.statusCode = 400;
         throw error;
     }
-
     const session = await mongoose.startSession();
-
     let cancelledOrder;
-
     try {
         await session.withTransaction(async () => {
 
@@ -291,10 +286,45 @@ const cancelOrderService = async (customerId, orderId) => {
     }
 };
 
+const releaseReservedOrders = async (orders, session) => {
+    for (const order of orders) {
+        const updatedOrder = await OrderModel.findOneAndUpdate(
+            {
+                _id: order._id,
+                inventoryStatus: "RESERVED",
+                paymentStatus: "pending"
+            },
+            {
+                $set: {
+                    inventoryStatus: "RELEASED",
+                    orderStatus: "cancelled",
+                    paymentStatus: "failed"
+                }
+            },
+            {
+                new: true,
+                session
+            }
+        );
+        if (updatedOrder) {
+            await ProductModel.updateOne(
+                { _id: order.product },
+                {
+                    $inc: {
+                        stock: order.quantity
+                    }
+                },
+                { session }
+            );
+        }
+    }
+};
+
 module.exports = {
     createOrderService,
     getCustomerOrdersService,
     getCustomerOrderByOrderIdService,
     cancelOrderService,
-    allCancelOrdersService
+    allCancelOrdersService,
+    releaseReservedOrders
 };

@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const app = express();
 const cookieParser = require("cookie-parser");
+
+const stripeWebhook = require("./modules/customer/order/payment/payment.controller.js");
 const authRouter = require("./modules/auth/auth.routes.js");
 const headerRouter = require("./modules/header/header.routes.js");
 const bannerRouter = require("./modules/banner/banner.routes.js");
@@ -21,6 +23,12 @@ const defaultOrigins = [
 	"https://ecommerce-clone-pied.vercel.app",
 ];
 const vercelDeploymentOrigin = /^https:\/\/ecommerce-clone(?:-[a-z0-9-]+)*\.vercel\.app$/i;
+
+app.post(
+    "/api/payment/webhook",
+    express.raw({ type: "application/json" }),
+    stripeWebhook
+);
 
 app.use(cors({
 	origin: (origin, callback) => {
