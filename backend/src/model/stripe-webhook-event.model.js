@@ -20,7 +20,7 @@ const stripeWebhookEventSchema = new mongoose.Schema({
 
     processedAt: {
         type: Date,
-        default: Date.now
+        default: null
     }
 }, { timestamps: true });
 

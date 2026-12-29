@@ -115,14 +115,12 @@ const handleStripeWebhookService = async (session) => {
         await databaseSession.withTransaction(async () => {
             const payment = await PaymentModel.findOneAndUpdate(
                 { checkoutSessionId, user: customerId },
-                { status: "PAID" },
+                { status: "SUCCEEDED" },
                 { new: true, session: databaseSession }
             );
-
             if (!payment) {
                 throw new Error("Payment record not found for this session");
             }
-
             const orderIds = payment.order;
             const updateResult = await OrderModel.updateMany(
                 {
@@ -132,7 +130,12 @@ const handleStripeWebhookService = async (session) => {
                     inventoryStatus: "RESERVED"
                 },
                 {
-                    $set: { paymentStatus: "paid", orderStatus: "placed" }
+                    $set: {
+                        paymentStatus: "paid",
+                        orderStatus: "placed",
+                        inventoryStatus: "COMMITTED",
+                        paidAt: new Date()
+                    }
                 },
                 { session: databaseSession }
             );

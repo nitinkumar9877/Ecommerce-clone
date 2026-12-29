@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const orderRouter = Router();
 
-const stripeWebhookRouter = require("./payment/payment.routes.js");
+const stripeCheckoutRouter = require("./payment/payment.routes.js");
 
 const { validateAccessToken } = require("../../../middleware/auth.middleware.js");
 const { requireCustomer } = require("../../../middleware/role.middleware.js");
@@ -17,7 +17,7 @@ const {
 } = require("./order.controller.js");
 
 // Stripe webhook
-orderRouter.use("/stripe-webhook", stripeWebhookRouter);
+orderRouter.use("/stripe-webhook", stripeCheckoutRouter);
 
 // Create order
 orderRouter.post(
