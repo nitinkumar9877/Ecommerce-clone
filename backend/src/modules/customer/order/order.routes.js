@@ -5,7 +5,7 @@ const stripeCheckoutRouter = require("./payment/payment.routes.js");
 
 const { validateAccessToken } = require("../../../middleware/auth.middleware.js");
 const { requireCustomer } = require("../../../middleware/role.middleware.js");
-const { orderValidation } = require("../../../middleware/order.middleware.js");
+const { orderValidation, fetchOrder, checkOrderOwnership } = require("../../../middleware/order.middleware.js");
 
 const {
     createCodOrder,
@@ -33,7 +33,7 @@ orderRouter.get("/cancelled", validateAccessToken, requireCustomer, allCancelOrd
 orderRouter.get("/completed", validateAccessToken, requireCustomer, allCompletedOrders);
 
 // Individual order actions
-orderRouter.patch("/:orderId/cancel", validateAccessToken, requireCustomer, cancelOrder);
+orderRouter.patch("/:orderId/cancel", validateAccessToken, requireCustomer, fetchOrder, checkOrderOwnership, cancelOrder);
 
 // Customer orders
 orderRouter.get("/", validateAccessToken, requireCustomer, getCustomerOrders);

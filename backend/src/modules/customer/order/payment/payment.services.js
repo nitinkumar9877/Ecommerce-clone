@@ -4,7 +4,36 @@ const configData = require("../../../../config/environment.config.js");
 const stripe = require("../../../../config/stripe.config.js");
 const PaymentModel = require("../../../../model/payment.model.js");
 const OrderModel = require("../../../../model/orders.model.js");
+const StripeWebhookEventModel = require("../../../../model/stripe-webhook-event.model.js");
 const { releaseReservedOrders } = require("../order.services.js");
+
+const toMinorUnits = (amount, currency) => {
+    const fractionDigits = new Intl.NumberFormat("en", {
+        style: "currency",
+        currency: currency.toUpperCase()
+    }).resolvedOptions().maximumFractionDigits;
+    const minorUnits = Math.round((amount + Number.EPSILON) * (10 ** fractionDigits));
+    if (!Number.isSafeInteger(minorUnits)) {
+        throw new Error("Payment amount is outside the supported range");
+    }
+    return minorUnits;
+};
+
+const markWebhookEventProcessed = async (event, existingEvent, session) => {
+    if (existingEvent) {
+        existingEvent.status = "PROCESSED";
+        existingEvent.processedAt = new Date();
+        await existingEvent.save({ session });
+        return;
+    }
+
+    await StripeWebhookEventModel.create([{
+        stripeEventId: event.id,
+        eventType: event.type,
+        status: "PROCESSED",
+        processedAt: new Date()
+    }], { session });
+};
 
 const releaseOrders = async (orders) => {
     const session = await mongoose.startSession();
@@ -19,24 +48,40 @@ const releaseOrders = async (orders) => {
 
 const paymentService = async (orderData, customerId) => {
     const orderIds = orderData.eligibleOrders.map(order => order._id);
-    const amountInCents = Math.round(orderData.totalCost * 100);
     let checkoutSession;
     const idempotencyKey = randomUUID();
 
     try {
-        if (!Number.isSafeInteger(amountInCents) || amountInCents < 1) {
+        const currency = configData.STRIPE_CURRENCY.toLowerCase();
+        const amountInMinorUnits = toMinorUnits(orderData.totalCost, currency);
+        if (amountInMinorUnits < 1) {
             throw new Error("Order total must be a positive amount");
         }
 
-        checkoutSession = await stripe.checkout.sessions.create({
-            line_items: orderData.eligibleOrders.map(order => ({
+        const lineItems = orderData.eligibleOrders.map(order => {
+            const unitAmount = toMinorUnits(order.totalAmount / order.quantity, currency);
+            if (unitAmount < 1) {
+                throw new Error("Product price is below the minimum Stripe amount");
+            }
+            return {
                 price_data: {
-                    currency: configData.STRIPE_CURRENCY.toLowerCase(),
+                    currency,
                     product_data: { name: order.productName },
-                    unit_amount: Math.round(order.totalAmount * 100 / order.quantity)
+                    unit_amount: unitAmount
                 },
                 quantity: order.quantity
-            })),
+            };
+        });
+        const lineItemsAmount = lineItems.reduce(
+            (total, item) => total + item.price_data.unit_amount * item.quantity,
+            0
+        );
+        if (!Number.isSafeInteger(lineItemsAmount) || lineItemsAmount !== amountInMinorUnits) {
+            throw new Error("Order total does not match the Stripe line item total");
+        }
+
+        checkoutSession = await stripe.checkout.sessions.create({
+            line_items: lineItems,
             mode: "payment",
             success_url: `${configData.FRONTEND_URL}/order/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${configData.FRONTEND_URL}/order/cancel`,
@@ -56,6 +101,7 @@ const paymentService = async (orderData, customerId) => {
                     amount: orderData.totalCost,
                     currency: configData.STRIPE_CURRENCY,
                     checkoutSessionId: checkoutSession.id,
+                    idempotencyKey,
                     status: "PENDING"
                 });
                 await payment.save({ session: databaseSession });
@@ -105,57 +151,125 @@ const paymentService = async (orderData, customerId) => {
     }
 }
 
-const handleStripeWebhookService = async (session) => {
-    const customerId = session.metadata.customerId;
-    const totalCost = parseFloat(session.metadata.totalCost);
-    const checkoutSessionId = session.id;
+const handleStripeWebhookService = async (event) => {
+    const checkoutSession = event.data.object;
+    const checkoutSessionId = checkoutSession.id;
+    const isSuccessfulPayment = [
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded"
+    ].includes(event.type);
+    const isFailedPayment = [
+        "checkout.session.expired",
+        "checkout.session.async_payment_failed"
+    ].includes(event.type);
+
+    if (!isSuccessfulPayment && !isFailedPayment) {
+        throw new Error(`Unsupported Stripe event: ${event.type}`);
+    }
+    if (isSuccessfulPayment && checkoutSession.payment_status !== "paid") {
+        return { processed: false };
+    }
 
     const databaseSession = await mongoose.startSession();
     try {
         await databaseSession.withTransaction(async () => {
-            const payment = await PaymentModel.findOneAndUpdate(
-                { checkoutSessionId, user: customerId },
-                { status: "SUCCEEDED" },
-                { new: true, session: databaseSession }
-            );
+            const existingEvent = await StripeWebhookEventModel.findOne({
+                stripeEventId: event.id
+            }).session(databaseSession);
+            if (existingEvent?.status === "PROCESSED") {
+                return;
+            }
+
+            const payment = await PaymentModel.findOne({
+                checkoutSessionId
+            }).session(databaseSession);
             if (!payment) {
-                throw new Error("Payment record not found for this session");
+                if (isSuccessfulPayment) {
+                    throw new Error("Payment record not found for this session");
+                }
+                await markWebhookEventProcessed(event, existingEvent, databaseSession);
+                return;
             }
             const orderIds = payment.order;
-            const updateResult = await OrderModel.updateMany(
-                {
-                    _id: { $in: orderIds },
-                    user: customerId,
-                    paymentStatus: "pending",
-                    inventoryStatus: "RESERVED"
-                },
-                {
-                    $set: {
-                        paymentStatus: "paid",
-                        orderStatus: "placed",
-                        inventoryStatus: "COMMITTED",
-                        paidAt: new Date()
+            const orders = await OrderModel.find({
+                _id: { $in: orderIds },
+                user: payment.user
+            }).session(databaseSession);
+            if (orders.length !== orderIds.length) {
+                throw new Error("Could not find every order for this payment");
+            }
+
+            if (isSuccessfulPayment) {
+                const currency = payment.currency.toLowerCase();
+                if (
+                    checkoutSession.currency?.toLowerCase() !== currency ||
+                    checkoutSession.amount_total !== toMinorUnits(payment.amount, currency)
+                ) {
+                    throw new Error("Stripe session amount or currency does not match the payment");
+                }
+                const ordersTotal = orders.reduce((total, order) => total + order.totalAmount, 0);
+                if (toMinorUnits(ordersTotal, currency) !== toMinorUnits(payment.amount, currency)) {
+                    throw new Error("Payment amount does not match the associated orders");
+                }
+
+                if (payment.status !== "SUCCEEDED") {
+                    if (payment.status !== "PENDING") {
+                        throw new Error(`Cannot fulfill payment in ${payment.status} status`);
                     }
-                },
-                { session: databaseSession }
-            );
-
-            if (updateResult.matchedCount !== orderIds.length) {
-                throw new Error("Could not update payment status for every order");
+                    const updateResult = await OrderModel.updateMany(
+                        {
+                            _id: { $in: orderIds },
+                            user: payment.user,
+                            paymentStatus: "pending",
+                            inventoryStatus: "RESERVED"
+                        },
+                        {
+                            $set: {
+                                paymentStatus: "paid",
+                                orderStatus: "placed",
+                                inventoryStatus: "COMMITTED",
+                                paidAt: new Date()
+                            }
+                        },
+                        { session: databaseSession }
+                    );
+                    if (updateResult.matchedCount !== orderIds.length) {
+                        throw new Error("Could not update payment status for every order");
+                    }
+                    payment.status = "SUCCEEDED";
+                    payment.paidAt = new Date();
+                    await payment.save({ session: databaseSession });
+                }
+            } else if (payment.status === "PENDING") {
+                const reservedOrders = orders.filter(
+                    order => order.paymentStatus === "pending" && order.inventoryStatus === "RESERVED"
+                );
+                if (reservedOrders.length !== orderIds.length) {
+                    throw new Error("Could not release inventory for every unpaid order");
+                }
+                await releaseReservedOrders(reservedOrders, databaseSession);
+                payment.status = "FAILED";
+                payment.failureReason = event.type;
+                await payment.save({ session: databaseSession });
             }
 
-            const totalAmountFromOrders = await OrderModel.aggregate([
-                { $match: { _id: { $in: orderIds }, user: mongoose.Types.ObjectId(customerId) } },
-                { $group: { _id: null, totalAmount: { $sum: "$totalAmount" } } }
-            ]);
-
-            if (totalAmountFromOrders.length === 0 || totalAmountFromOrders[0].totalAmount !== totalCost) {
-                throw new Error("Total amount mismatch between payment and orders");
-            }
+            await markWebhookEventProcessed(event, existingEvent, databaseSession);
         });
+    } catch (error) {
+        if (error.code === 11000) {
+            const processedEvent = await StripeWebhookEventModel.findOne({
+                stripeEventId: event.id,
+                status: "PROCESSED"
+            });
+            if (processedEvent) {
+                return { processed: true, duplicate: true };
+            }
+        }
+        throw error;
     } finally {
         await databaseSession.endSession();
     }
+    return { processed: true };
 };
 
 module.exports = {

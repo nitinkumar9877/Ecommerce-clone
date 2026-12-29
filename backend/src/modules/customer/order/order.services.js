@@ -11,6 +11,34 @@ const createOrderError = (message, statusCode = 400) => {
     throw error;
 };
 
+const rollbackCreatedOrders = async (orders, session) => {
+    for (const order of orders) {
+        const rolledBackOrder = await OrderModel.findOneAndUpdate(
+            {
+                _id: order._id,
+                paymentStatus: "pending",
+                inventoryStatus: { $in: ["RESERVED", "COMMITTED"] },
+                orderStatus: { $in: ["pending_payment", "placed"] }
+            },
+            {
+                $set: {
+                    inventoryStatus: "RELEASED",
+                    orderStatus: "cancelled",
+                    paymentStatus: "failed"
+                }
+            },
+            { new: true, session }
+        );
+        if (rolledBackOrder) {
+            await ProductModel.updateOne(
+                { _id: order.product },
+                { $inc: { stock: order.quantity } },
+                { session }
+            );
+        }
+    }
+};
+
 const createSingleProductOrder = async (productData, orderData, customerId, paymentMethod) => {
     const session = await mongoose.startSession();
     let createdOrder = null;
@@ -112,6 +140,7 @@ const createOrderService = async (paymentMethod, orderData, customerId) => {
     const eligibleOrders = [];
     const rejectedProducts = [];
     let totalCost = 0;
+    const createdOrders = [];
     for (const productData of orderData.products) {
         try {
             const order = await createSingleProductOrder(
@@ -120,6 +149,7 @@ const createOrderService = async (paymentMethod, orderData, customerId) => {
                 customerId,
                 paymentMethod
             );
+            createdOrders.push(order);
             totalCost += order.totalAmount;
             eligibleOrders.push({
                 _id: order._id,
@@ -140,6 +170,21 @@ const createOrderService = async (paymentMethod, orderData, customerId) => {
                     reason: error.message
                 });
                 continue;
+            }
+            if (createdOrders.length > 0) {
+                const session = await mongoose.startSession();
+                try {
+                    await session.withTransaction(async () => {
+                        await rollbackCreatedOrders(createdOrders, session);
+                    });
+                } catch (cleanupError) {
+                    throw new AggregateError(
+                        [error, cleanupError],
+                        "Order creation failed and reserved inventory cleanup was incomplete"
+                    );
+                } finally {
+                    await session.endSession();
+                }
             }
             throw error;
         }
@@ -200,66 +245,89 @@ const allCancelOrdersService = async (customerId) => {
         .sort({ createdAt: -1 });
 };
 
-const cancelOrderService = async (customerId, orderId) => {
-    if (!/^[0-9a-fA-F]{24}$/.test(orderId)) {
-        const error = new Error("Invalid order ID");
-        error.statusCode = 400;
-        throw error;
-    }
+const cancelOrderService = async (customerId, order) => {
     const session = await mongoose.startSession();
     let cancelledOrder;
     try {
         await session.withTransaction(async () => {
-
-            const order = await OrderModel.findOne({
-                _id: orderId,
-                user: customerId,
-                orderStatus: "placed",
-                paymentStatus: { $ne: "paid" }
-            }).session(session);
-
-            if (!order) {
-                const existingOrder = await OrderModel.findOne({
-                    _id: orderId,
-                    user: customerId
-                }).session(session);
-
-                if (!existingOrder) {
-                    const error = new Error("Order not found");
-                    error.statusCode = 404;
-                    throw error;
-                }
-
+            if (order.orderStatus === "cancelled") {
                 const error = new Error(
-                    existingOrder.paymentStatus === "paid"
-                        ? "Paid orders require refund processing"
-                        : "Only placed orders can be cancelled"
+                    "Order is already cancelled"
                 );
-
                 error.statusCode = 409;
                 throw error;
             }
 
-            // Change order status
-            cancelledOrder = await OrderModel.findOneAndUpdate(
-                {
-                    _id: order._id,
-                    orderStatus: "placed",
-                    paymentStatus: { $ne: "paid" }
-                },
-                {
-                    $set: {
-                        orderStatus: "cancelled",
-                        cancelledAt: new Date()
-                    }
-                },
-                {
-                    new: true,
-                    session
-                }
-            );
+            if (order.orderStatus === "out_for_delivery" ||
+                order.orderStatus === "delivered" ||
+                order.orderStatus === "completed") {
+                const error = new Error(
+                    "Order cannot be cancelled at this stage"
+                );
+                error.statusCode = 409;
+                throw error;
+            };
 
-            if (!cancelledOrder) {
+            let result;
+            if (order.paymentMethod === "COD") {
+                result = await OrderModel.findOneAndUpdate(
+                    {
+                        _id: order._id,
+                        paymentStatus: { $ne: "paid" }
+                    },
+                    {
+                        $set: {
+                            orderStatus: "cancelled",
+                            cancelledAt: new Date()
+                        }
+                    },
+                    {
+                        new: true,
+                        session
+                    }
+                );
+            } else if (order.paymentMethod === "stripe") {
+                if (order.paymentStatus === "paid" || order.inventoryStatus === "COMMITTED" ) {
+
+                    // i will implement refund logic here in future
+                    const error = new Error(
+                        "Paid orders cannot be cancelled"
+                    );
+                    error.statusCode = 409;
+                    throw error;
+                }
+                result = await OrderModel.findOneAndUpdate(
+                    {
+                        _id: order._id,
+                    },
+                    {
+                        $set: {
+                            orderStatus: "cancelled",
+                            cancelledAt: new Date(),
+                            inventoryStatus: "RELEASED",
+                            paymentStatus: "refunded"
+                        }
+                    },
+                    {
+                        new: true,
+                        session
+                    }
+                );
+
+                if (result) {
+                    await ProductModel.updateOne(
+                        { _id: order.product },
+                        {
+                            $inc: {
+                                stock: order.quantity
+                            }
+                        },
+                        { session }
+                    );
+                }
+            }
+
+            if (!result) {
                 const error = new Error(
                     "Order could not be cancelled"
                 );
@@ -267,20 +335,9 @@ const cancelOrderService = async (customerId, orderId) => {
                 throw error;
             }
 
-            // Restore reserved inventory
-            await ProductModel.updateOne(
-                { _id: order.product },
-                {
-                    $inc: {
-                        stock: order.quantity
-                    }
-                },
-                { session }
-            );
+            cancelledOrder = result;
         });
-
         return cancelledOrder;
-
     } finally {
         await session.endSession();
     }
@@ -298,7 +355,7 @@ const releaseReservedOrders = async (orders, session) => {
                 $set: {
                     inventoryStatus: "RELEASED",
                     orderStatus: "cancelled",
-                    paymentStatus: "failed"
+                    paymentStatus: "refunded"
                 }
             },
             {
@@ -308,7 +365,7 @@ const releaseReservedOrders = async (orders, session) => {
         );
         if (updatedOrder) {
             await ProductModel.updateOne(
-                { _id: order.product },
+                { _id: order.product || order.productId },
                 {
                     $inc: {
                         stock: order.quantity

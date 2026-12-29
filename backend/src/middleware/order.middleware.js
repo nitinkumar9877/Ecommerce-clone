@@ -79,4 +79,49 @@ const checkSellersActiveUsingProducts = (req, res, next) => {
     next();
 };
 
-module.exports = { orderValidation, fetchProductsUsingIds, checkSellersActiveUsingProducts };
+const fetchOrder = async (req, res, next) => {
+    const orderId = req.params.orderId || req.body.orderId || req.query.orderId || req.data?.orderId;
+    if (!orderId) {
+        return res.status(400).json({
+            success: false,
+            message: "Order ID is required"
+        });
+    }
+    try {
+        const order = await OrderModel.findById(orderId);
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Order not found"
+            });
+        }
+        req.order = order;
+        next();
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Error fetching order",
+            error: error.message
+        });
+    }
+}
+
+const checkOrderOwnership = (req, res, next) => {
+    const customerId = req.user.id.toString();
+    const order = req.order.user.toString();
+    if (customerId !== order) {
+        return res.status(403).json({
+            success: false,
+            message: "You are not the owner of this order"
+        });
+    }
+    next();
+};
+
+module.exports = {
+    orderValidation,
+    fetchProductsUsingIds,
+    checkSellersActiveUsingProducts,
+    fetchOrder,
+    checkOrderOwnership
+};

@@ -27,6 +27,7 @@ const createStripeOrder = async (req, res) => {
             payment
         });
     } catch (error) {
+        console.error("Create Stripe order error:", error);
         return res.status(500).json({
             success: false,
             message: "Error creating stripe order",
@@ -36,36 +37,35 @@ const createStripeOrder = async (req, res) => {
 }
 
 const stripeWebhook = async (req, res) => {
-    console.log("Received Stripe webhook event:", req.body);
-    console.log("Stripe signature header:", req.headers['stripe-signature']);
-    const signature = req.headers['stripe-signature'];
+    const signature = req.headers["stripe-signature"];
     let event;
-    
+
+    if (!Buffer.isBuffer(req.body)) {
+        console.error("Stripe webhook body was not received as a raw buffer");
+        return res.status(400).send("Webhook Error: raw request body is required");
+    }
     try {
         event = stripe.webhooks.constructEvent(req.body, signature, configData.STRIPE_WEBHOOK_SECRET);
     } catch (err) {
-        console.error('Webhook signature verification failed:', err.message);
+        console.error("Webhook signature verification failed:", err.message);
         return res.status(400).send(`Webhook Error: ${err.message}`);
     }
-    
-    console.log("event type:", req.body.type);
-    if (event.type === 'checkout.session.completed' 
-    // && session.payment_status === "paid"    
-    ) {
-        const session = event.data.object;
-        console.log('Received checkout.session.completed event:', session);
-        console.log('Session ID:', session.id);
-        console.log('Payment Status:', session.payment_status);
+
+    if ([
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded",
+        "checkout.session.expired",
+        "checkout.session.async_payment_failed"
+    ].includes(event.type)) {
         try {
-            await handleStripeWebhookService(session);
-            console.log('Successfully handled checkout session completed event');
+            await handleStripeWebhookService(event);
             res.status(200).json({ received: true });
         } catch (error) {
-            console.error('Error handling checkout session completed:', error);
-            res.status(500).send('Internal Server Error');
+            console.error(`Error handling Stripe event ${event.id}:`, error);
+            res.status(500).send("Internal Server Error");
         }
     } else {
-        console.log('Received unhandled event type:', event.type);
+        console.log("Received unhandled event type:", event.type);
         res.status(200).json({ received: true });
     }
 }

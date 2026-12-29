@@ -25,17 +25,6 @@ const orderSchema = new mongoose.Schema({
         required: true
     },
 
-    productName: {
-        type: String,
-        required: true
-    },
-
-    quantity: {
-        type: Number,
-        required: true,
-        min: 1
-    },
-
     pricePerUnit: {
         type: Number,
         required: true,
@@ -105,7 +94,7 @@ const orderSchema = new mongoose.Schema({
 
     currency: {
         type: String,
-        default: "usd"
+        default: "inr"
     },
 
     reservationExpiresAt: {

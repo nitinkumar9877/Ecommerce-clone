@@ -56,7 +56,7 @@ app.use(cors({
 // 2. STRIPE WEBHOOK - MUST BE BEFORE express.json()
 app.use(
     "/api/payment/webhook",
-    express.raw({ type: "application/json" }),
+    express.raw({ type: "*/*" }),
     stripeWebhook
 );
 

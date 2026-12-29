@@ -78,12 +78,12 @@ const getCustomerOrderByOrderId = async (req, res) => {
 const cancelOrder = async (req, res) => {
     try {
         const customerId = req.user.id;
-        const orderId = req.params.orderId;
-        const order = await cancelOrderService(customerId, orderId);
+        const order = req.order;
+        const cancelledOrder = await cancelOrderService(customerId, order);
         return res.status(200).json({
             success: true,
             message: "Order cancelled successfully",
-            order
+            cancelledOrder
         });
     } catch (error) {
         const statusCode = error.statusCode || 500;
