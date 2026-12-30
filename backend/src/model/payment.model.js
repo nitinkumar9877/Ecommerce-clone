@@ -66,6 +66,16 @@ const paymentSchema = new mongoose.Schema({
         sparse: true
     },
 
+    refundedAmountMinor: {
+        type: Number,
+        default: 0
+    },
+
+    refundPendingAmountMinor: {
+        type: Number,
+        default: 0
+    },
+
     failureReason: {
         type: String,
         default: null

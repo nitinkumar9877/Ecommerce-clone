@@ -45,11 +45,11 @@ export default function CustomerDashboardPage() {
             <div className={styles.container}>
                 <section className={styles.hero}>
                     <div className={styles.heroCopy}>
-                        <span className={styles.eyebrow}>Your ShopSphere</span>
-                        <h1>Welcome back, {user.name?.split(/\s+/)[0] || user.username}.</h1>
-                        <p>Your favorite finds, shopping bag, and account details are all right here.</p>
+                        <span className={styles.eyebrow}>Your ShopSphere account</span>
+                        <h1>Hello, {user.name?.split(/\s+/)[0] || user.username}.</h1>
+                        <p>Pick up where you left off. Track orders, revisit saved finds, and manage your account.</p>
                         <Link className={styles.shopButton} href="/">
-                            Discover something new <FiArrowRight aria-hidden="true" />
+                            Keep shopping <FiArrowRight aria-hidden="true" />
                         </Link>
                     </div>
                     <div className={styles.heroArt} aria-hidden="true">
@@ -64,22 +64,22 @@ export default function CustomerDashboardPage() {
                 <section className={styles.summary} aria-label="Your shopping overview">
                     <Link href="/customer/orders" className={styles.summaryCard}>
                         <span className={`${styles.summaryIcon} ${styles.orderIcon}`}><FiPackage aria-hidden="true" /></span>
-                        <span><small>Purchases</small><strong>My orders</strong></span>
+                        <span><small>Track or manage</small><strong>Your orders</strong><p>Delivery updates and order details</p></span>
                         <FiArrowRight className={styles.summaryArrow} aria-hidden="true" />
                     </Link>
                     <Link href="/wishlist" className={styles.summaryCard}>
                         <span className={`${styles.summaryIcon} ${styles.heartIcon}`}><FiHeart aria-hidden="true" /></span>
-                        <span><small>Saved favorites</small><strong>{wishlistLoading ? '…' : wishlistProducts.length}</strong></span>
+                        <span><small>Items you saved</small><strong>{wishlistLoading ? '…' : `${wishlistProducts.length} favorites`}</strong><p>Find them again whenever you like</p></span>
                         <FiArrowRight className={styles.summaryArrow} aria-hidden="true" />
                     </Link>
                     <Link href="/cart" className={styles.summaryCard}>
                         <span className={`${styles.summaryIcon} ${styles.bagIcon}`}><FiShoppingBag aria-hidden="true" /></span>
-                        <span><small>Shopping bag</small><strong>{cartLoading ? '…' : cartCount}</strong></span>
+                        <span><small>Ready when you are</small><strong>{cartLoading ? '…' : `${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}</strong><p>Stripe checkout or cash on delivery</p></span>
                         <FiArrowRight className={styles.summaryArrow} aria-hidden="true" />
                     </Link>
                     <Link href="/profile" className={styles.summaryCard}>
                         <span className={`${styles.summaryIcon} ${styles.userIcon}`}><FiUser aria-hidden="true" /></span>
-                        <span><small>Account</small><strong>Profile</strong></span>
+                        <span><small>Personal details</small><strong>Your profile</strong><p>View your ShopSphere account</p></span>
                         <FiArrowRight className={styles.summaryArrow} aria-hidden="true" />
                     </Link>
                 </section>
@@ -88,7 +88,7 @@ export default function CustomerDashboardPage() {
                     <header className={styles.sectionHeader}>
                         <div>
                             <p className={styles.eyebrow}>Picked by you</p>
-                            <h2 id="favorites-heading">Your saved favorites</h2>
+                            <h2 id="favorites-heading">Saved for later</h2>
                         </div>
                         <Link href="/wishlist" className={styles.viewAll}>View wishlist <FiArrowRight aria-hidden="true" /></Link>
                     </header>

@@ -1,0 +1,131 @@
+.page {
+  min-height: calc(100vh - 72px);
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem 4rem;
+  background:
+    radial-gradient(ellipse at 50% 5%, rgb(231 245 243 / 85%), transparent 50%),
+    #f5f7fa;
+}
+
+.card {
+  width: min(560px, 100%);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border: 1px solid #e4e9ec;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 22px 65px rgb(22 51 66 / 9%);
+  text-align: center;
+}
+
+.icon {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 1.15rem;
+  border-radius: 20px;
+
+  svg {
+    width: 29px;
+    height: 29px;
+  }
+}
+
+.successIcon {
+  background: #e8f7ef;
+  color: #16805a;
+}
+
+.cancelIcon {
+  background: #fff1ed;
+  color: #bd563b;
+}
+
+.eyebrow {
+  color: #187b78;
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.card h1 {
+  margin-top: 0.45rem;
+  color: #19364a;
+  font-size: clamp(1.7rem, 5vw, 2.45rem);
+  letter-spacing: -0.05em;
+}
+
+.description {
+  max-width: 430px;
+  margin: 0.75rem auto 0;
+  color: #718096;
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.securityNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.3rem;
+  padding: 0.72rem;
+  border-radius: 11px;
+  background: #f5f8fa;
+  color: #637582;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.actions {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+}
+
+.primaryAction,
+.secondaryAction {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.primaryAction {
+  background: #173c55;
+  color: #fff;
+
+  &:hover {
+    background: #0f3046;
+  }
+}
+
+.secondaryAction {
+  border: 1px solid #dfe7ea;
+  background: #fff;
+  color: #3e5868;
+
+  &:hover {
+    border-color: #b7d2ce;
+    background: #f8fcfb;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryAction,
+  .secondaryAction {
+    transition: none;
+  }
+}

@@ -1,3 +1,5 @@
+const mongoose = require("mongoose");
+const OrderModel = require("../model/orders.model.js");
 const ProductModel = require("../model/product.model.js");
 const { createCodOrderSchema } = require("../modules/customer/order/order.validation.js");
 const orderValidation = (req, res, next) => {
@@ -87,6 +89,12 @@ const fetchOrder = async (req, res, next) => {
             message: "Order ID is required"
         });
     }
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid order ID"
+        });
+    }
     try {
         const order = await OrderModel.findById(orderId);
         if (!order) {
@@ -107,9 +115,23 @@ const fetchOrder = async (req, res, next) => {
 }
 
 const checkOrderOwnership = (req, res, next) => {
-    const customerId = req.user.id.toString();
-    const order = req.order.user.toString();
-    if (customerId !== order) {
+    const customerId = req.user?._id || req.user?.id;
+    if (!customerId) {
+        return res.status(401).json({
+            success: false,
+            message: "Customer authentication is required"
+        });
+    }
+
+    const orderOwnerId = req.order?.user?._id || req.order?.user;
+    if (!orderOwnerId) {
+        return res.status(404).json({
+            success: false,
+            message: "Order not found"
+        });
+    }
+
+    if (customerId.toString() !== orderOwnerId.toString()) {
         return res.status(403).json({
             success: false,
             message: "You are not the owner of this order"

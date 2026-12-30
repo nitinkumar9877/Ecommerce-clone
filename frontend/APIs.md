@@ -66,3 +66,6 @@ http://localhost:2222/api/seller/order/returned  <!-- GET returned orders of the
 
 Seller order actions require a valid access token and seller role. Status changes also verify
 that the order contains the seller's product and is in the expected prior state.
+
+
+http://localhost:2222/api/customer/order/stripe-webhook/checkOut <!-- Customer create order using Stripe; response.payment.url is the hosted checkout URL. Success and cancellation return to /order/success and /order/cancel. -->

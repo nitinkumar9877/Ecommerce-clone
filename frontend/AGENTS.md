@@ -54,12 +54,13 @@ The implemented frontend currently provides:
 - Published banner carousel
 - Public product and category browsing
 - In-memory product search and category filtering
+- A high-contrast light/dark appearance with a sun/moon control and saved preference
 - Shared login plus customer and seller registration screens
 - Three-step OTP password recovery
 - Admin seller approval, category management, banner management, and header settings
 - Seller product creation
 - Public approved-seller profile pages
-- Customer COD checkout and customer/seller order management pages
+- Customer COD and Stripe Checkout payment flows with customer/seller order management
 
 The following areas are not implemented as working application features:
 
@@ -73,10 +74,13 @@ seller product-listing route is only a placeholder heading.
 
 ### Checkout and orders
 
-- The cart places orders through the customer-only COD endpoint with product IDs, quantities,
-  and a validated delivery address. UPI is displayed as unavailable and is not integrated.
-- `/customer/orders` lists all, completed, and cancelled customer orders; detail pages support
-  hold-to-cancel only while an order is placed.
+- The cart places orders through either the customer-only COD endpoint or the Stripe checkout
+  endpoint using product IDs, quantities, and a validated delivery address. Stripe payments use
+  the backend-created hosted checkout URL and return to `/order/success` or `/order/cancel`.
+  Payment confirmation and fulfillment remain controlled by the backend Stripe webhook.
+- `/customer/orders` lists all, completed, and cancelled customer orders; detail pages display
+  the backend payment method/status and periodically refresh pending Stripe payments. Customer
+  detail pages support hold-to-cancel only while an order is placed.
 - `/me-seller/orders` lists seller orders with awaiting-confirmation, completed, cancelled, and
   returned filters. Seller actions advance placed → confirmed → processing; completed-delivery
   records are read-only through the available routes.

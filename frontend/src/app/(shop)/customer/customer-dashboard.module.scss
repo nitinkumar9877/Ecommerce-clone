@@ -1,6 +1,7 @@
 .page {
   min-height: calc(100vh - 72px);
   padding: clamp(1.5rem, 4vw, 3.5rem) 4% 5rem;
+  background: #f5f7fa;
   animation: dashboardEnter 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
@@ -18,8 +19,8 @@
   overflow: hidden;
   padding: clamp(1.8rem, 5vw, 3.5rem);
   border-radius: 30px;
-  background: linear-gradient(118deg, #211d52 0%, #4740a3 52%, #8b81e7 100%);
-  box-shadow: 0 25px 65px rgb(61 53 153 / 20%);
+  background: linear-gradient(118deg, #142d46 0%, #1d4764 56%, #2d7280 100%);
+  box-shadow: 0 22px 54px rgb(20 45 70 / 18%);
   color: #ffffff;
 }
 
@@ -39,14 +40,14 @@
   > p {
     max-width: 440px;
     margin-top: 0.9rem;
-    color: #dddcff;
+    color: #dce8ee;
     font-size: 0.94rem;
     line-height: 1.7;
   }
 }
 
 .eyebrow {
-  color: #a6a0ff;
+  color: #a8d7d2;
   font-size: 0.68rem;
   font-weight: 850;
   letter-spacing: 0.14em;
@@ -73,10 +74,11 @@
   margin-top: 1.4rem;
   padding: 0.8rem 1rem;
   background: #ffffff;
-  color: #393283;
+  color: #18384c;
   box-shadow: 0 10px 24px rgb(15 23 42 / 15%);
 
   &:hover {
+    background: #ffda7a;
     box-shadow: 0 15px 28px rgb(15 23 42 / 20%);
   }
 }
@@ -144,7 +146,7 @@
   width: 420px;
   height: 260px;
   border-radius: 50%;
-  background: rgb(202 198 255 / 22%);
+  background: rgb(255 202 98 / 20%);
   filter: blur(55px);
 }
 
@@ -169,7 +171,7 @@
 
   &:hover {
     transform: translateY(-3px);
-    border-color: #d5d2ff;
+    border-color: #f0c85e;
     box-shadow: 0 14px 28px rgb(15 23 42 / 8%);
   }
 
@@ -185,8 +187,14 @@
     font-weight: 650;
   }
 
+  p {
+    color: #7c8794;
+    font-size: 0.67rem;
+    line-height: 1.4;
+  }
+
   strong {
-    color: #20243a;
+    color: #19364a;
     font-size: 1rem;
     font-weight: 850;
   }
@@ -212,8 +220,8 @@
 }
 
 .userIcon {
-  background: #f2efff;
-  color: #765be5;
+  background: #eef4f7;
+  color: #426d83;
 }
 
 .orderIcon {
@@ -228,7 +236,7 @@
 
   .summaryCard:hover & {
     transform: translateX(3px);
-    color: #5b52c5;
+    color: #b77c00;
   }
 }
 
@@ -248,19 +256,19 @@
 }
 
 .sectionHeader .eyebrow {
-  color: #7770d5;
+  color: #1d7775;
 }
 
 .viewAll {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: #5850bc;
+  color: #176f70;
   font-size: 0.78rem;
   font-weight: 800;
 
   &:hover {
-    color: #393283;
+    color: #124e50;
   }
 }
 
@@ -301,7 +309,7 @@
   flex: 0 0 auto;
   margin-left: auto;
   padding: 0.68rem 0.8rem;
-  background: #4f46e5;
+  background: #1b6670;
   color: white;
 }
 

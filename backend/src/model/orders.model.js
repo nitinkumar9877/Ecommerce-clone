@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-
 const orderSchema = new mongoose.Schema({
     user: {
         type: mongoose.Schema.Types.ObjectId,
@@ -80,6 +79,16 @@ const orderSchema = new mongoose.Schema({
         ],
         default: "placed"
     },
+    productName: {
+        type: String,
+        required: true
+    },
+
+    quantity: {
+        type: Number,
+        required: true,
+        min: 1
+    },
 
     paymentIntentId: {
         type: String,
@@ -106,6 +115,28 @@ const orderSchema = new mongoose.Schema({
         type: String,
         enum: ["RESERVED", "COMMITTED", "RELEASED"],
         default: "RESERVED"
+    },
+    
+    refundStatus: {
+        type: String,
+        enum: [
+            "NONE",
+            "REQUESTED",
+            "PENDING",
+            "SUCCEEDED",
+            "FAILED"
+        ],
+        default: "NONE"
+    },
+
+    refundedAmountMinor: {
+        type: Number,
+        default: 0
+    },
+
+    cancellationReason: {
+        type: String,
+        default: null
     },
 
     paidAt: Date,

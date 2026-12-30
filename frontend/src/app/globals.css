@@ -4,6 +4,32 @@
   margin: 0;
 }
 
+:root {
+  color-scheme: light;
+  --ui-page-background: #f3f6fa;
+  --ui-surface-background: #ffffff;
+  --ui-surface-raised: #f8fafc;
+  --ui-text-primary: #102a43;
+  --ui-text-secondary: #43576b;
+  --ui-border-color: #c1ccd7;
+  --ui-focus-color: #005fcc;
+  --ui-link-color: #075e8a;
+  --ui-accent-color: #f3bd4d;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-page-background: #071321;
+  --ui-surface-background: #112235;
+  --ui-surface-raised: #192d42;
+  --ui-text-primary: #f2f7fc;
+  --ui-text-secondary: #d0dce8;
+  --ui-border-color: #52677d;
+  --ui-focus-color: #8bd8ff;
+  --ui-link-color: #9bdcff;
+  --ui-accent-color: #ffd166;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -11,13 +37,16 @@ a {
 
 html {
   scroll-behavior: smooth;
+  background: var(--ui-page-background);
 }
 
 body {
   min-height: 100vh;
-  background: #f8fafc;
-  color: #172033;
+  background: var(--ui-page-background);
+  color: var(--ui-text-primary);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
   text-rendering: optimizeLegibility;
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 .home-page-transition {
@@ -31,13 +60,224 @@ main {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 3px solid rgb(20 160 138 / 38%);
+  outline: 3px solid var(--ui-focus-color);
   outline-offset: 3px;
 }
 
 button:not(:disabled):active,
 a:active {
   transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  :where(button:not(:disabled):hover, a:hover) {
+    transform: translateY(-1px);
+  }
+}
+
+html[data-theme="light"] body {
+  background: var(--ui-page-background);
+  color: var(--ui-text-primary);
+}
+
+html[data-theme="light"] body :is(
+  [class*="muted" i],
+  [class*="subtle" i],
+  [class*="caption" i],
+  [class*="hint" i],
+  [class*="eyebrow" i],
+  [class*="subtitle" i]
+) {
+  color: var(--ui-text-secondary) !important;
+}
+
+html[data-theme="dark"] body {
+  background: var(--ui-page-background);
+  color: var(--ui-text-primary);
+}
+
+html[data-theme="dark"] body :is(
+  header,
+  main,
+  footer,
+  section,
+  article,
+  aside,
+  form,
+  nav,
+  [class*="wrapper" i],
+  [class*="workspace" i],
+  [class*="dashboard" i],
+  [class*="card" i],
+  [class*="panel" i],
+  [class*="surface" i],
+  [class*="summary" i],
+  [class*="empty" i],
+  [class*="details" i],
+  [class*="checkout" i],
+  [class*="search" i],
+  [class*="filter" i],
+  [class*="item" i],
+  [class*="tile" i],
+  [class*="table" i],
+  [class*="tabs" i],
+  [class*="tab" i]
+) {
+  border-color: var(--ui-border-color) !important;
+  background-color: var(--ui-surface-background) !important;
+  color: var(--ui-text-primary) !important;
+}
+
+html[data-theme="dark"] body [class*="wrapper" i] {
+  border-color: var(--ui-border-color) !important;
+  background: var(--ui-surface-background) !important;
+  color: var(--ui-text-primary) !important;
+}
+
+html[data-theme="dark"] body :is(
+  [class*="card" i],
+  [class*="panel" i],
+  [class*="surface" i],
+  [class*="wrapper" i]
+) {
+  background-image: none !important;
+}
+
+html[data-theme="dark"] body :is(
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  label,
+  li,
+  small,
+  strong,
+  em,
+  dt,
+  dd,
+  td,
+  th,
+  legend,
+  span
+) {
+  color: var(--ui-text-primary) !important;
+}
+
+html[data-theme="dark"] body :is(
+  [class*="muted" i],
+  [class*="subtle" i],
+  [class*="caption" i],
+  [class*="hint" i],
+  [class*="eyebrow" i],
+  [class*="subtitle" i],
+  [class*="description" i]
+) {
+  color: var(--ui-text-secondary) !important;
+}
+
+html[data-theme="dark"] body a {
+  color: var(--ui-link-color) !important;
+}
+
+html[data-theme="dark"] body :is(
+  a[class*="primary" i],
+  a[class*="button" i],
+  button[class*="primary" i],
+  button[class*="submit" i],
+  button[class*="confirm" i],
+  button[class*="placeorder" i],
+  button[class*="checkout" i]
+) {
+  border-color: var(--ui-accent-color) !important;
+  background-color: var(--ui-accent-color) !important;
+  color: #172333 !important;
+}
+
+html[data-theme="dark"] body button:not([class*="themebutton" i]):not(
+  [class*="primary" i]
+):not([class*="submit" i]):not([class*="confirm" i]):not(
+  [class*="placeorder" i]
+):not([class*="checkout" i]) {
+  border-color: var(--ui-border-color) !important;
+  background-color: var(--ui-surface-raised) !important;
+  color: var(--ui-text-primary) !important;
+}
+
+html[data-theme="dark"] body :is(
+  [class*="status" i],
+  [class*="badge" i],
+  [class*="tag" i],
+  [class*="chip" i]
+) {
+  border-color: var(--ui-border-color) !important;
+  background-color: var(--ui-surface-raised) !important;
+  color: var(--ui-text-primary) !important;
+}
+
+html[data-theme="dark"] body [class*="icon" i] {
+  background-color: var(--ui-surface-raised) !important;
+  color: var(--ui-accent-color) !important;
+}
+
+html[data-theme="dark"] body :is([class*="error" i], [role="alert"]) {
+  border-color: #b96c79 !important;
+  background-color: #482832 !important;
+  color: #ffedf0 !important;
+}
+
+html[data-theme="dark"] body :is([class*="error" i], [role="alert"]) * {
+  color: inherit !important;
+}
+
+html[data-theme="dark"] body [class*="success" i] {
+  border-color: #4a9d7c !important;
+  background-color: #143b30 !important;
+  color: #e2fff1 !important;
+}
+
+html[data-theme="dark"] body [class*="success" i] * {
+  color: inherit !important;
+}
+
+html[data-theme="dark"] body [class*="warning" i] {
+  border-color: #ab8a46 !important;
+  background-color: #3d3117 !important;
+  color: #fff0c2 !important;
+}
+
+html[data-theme="dark"] body [class*="warning" i] * {
+  color: inherit !important;
+}
+
+html[data-theme="dark"] body :is(input, textarea, select) {
+  border-color: var(--ui-border-color) !important;
+  background-color: #0b1928 !important;
+  color: var(--ui-text-primary) !important;
+}
+
+html[data-theme="dark"] body ::placeholder {
+  color: #c2cfdd !important;
+  opacity: 1;
+}
+
+html[data-theme="dark"] body :is(hr, td, th) {
+  border-color: var(--ui-border-color) !important;
+}
+
+@media (prefers-contrast: more) {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline-width: 4px;
+    outline-offset: 4px;
+  }
+
+  a:not([class*="button" i]) {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.16em;
+  }
 }
 
 @keyframes pageFadeIn {
@@ -66,6 +306,15 @@ a:active {
 
   button:not(:disabled):active,
   a:active {
+    transform: none;
+  }
+
+  body {
+    transition: none;
+  }
+
+  button:not(:disabled):hover,
+  a:hover {
     transform: none;
   }
 }

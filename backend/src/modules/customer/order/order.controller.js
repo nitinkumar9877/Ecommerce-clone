@@ -9,6 +9,8 @@ const {
     releaseReservedOrders
 } = require('./order.services.js');
 
+const { refundService } = require("./payment/refund.services.js")
+
 const createCodOrder = async (req, res) => {
     try {
         const orderData = req.data;
@@ -77,9 +79,18 @@ const getCustomerOrderByOrderId = async (req, res) => {
 
 const cancelOrder = async (req, res) => {
     try {
-        const customerId = req.user.id;
+        const customer = req.user;
         const order = req.order;
-        const cancelledOrder = await cancelOrderService(customerId, order);
+        let cancelledOrder = null;
+        if (order.paymentMethod === "COD") {
+            cancelledOrder = await cancelOrderService(order);
+        } else if (order.paymentMethod === "stripe") {
+            cancelledOrder = await refundService(customer, order);
+        } else {
+            const error = new Error("Order payment method cannot be cancelled");
+            error.statusCode = 409;
+            throw error;
+        }
         return res.status(200).json({
             success: true,
             message: "Order cancelled successfully",

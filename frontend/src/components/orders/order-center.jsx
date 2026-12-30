@@ -7,6 +7,7 @@ import { customerAPIs } from '@/services/customer.services';
 import { sellerAPIs } from '@/services/seller.services';
 import { useAuth } from '@/context/auth-context';
 import HoldToCancel from './hold-to-cancel';
+import { canCancelCustomerOrder } from './order-cancellation';
 import styles from './orders.module.scss';
 
 const orderTabs = [
@@ -101,7 +102,7 @@ function OrderCard({ order, role, sellerId, busy, onCancel, onSellerAction }) {
             <div className={styles.orderFooter}>
                 <div className={styles.total}><small>{role === 'seller' ? 'Your items' : 'Order total'}</small><strong>{formatMoney(getOrderAmount(order, products, role))}</strong></div>
                 <div className={styles.orderActions}>
-                    {role === 'customer' && order.orderStatus === 'placed' && (
+                    {role === 'customer' && canCancelCustomerOrder(order) && (
                         <HoldToCancel onCancel={() => onCancel(orderId)} disabled={busy} />
                     )}
                     {role === 'seller' && ['placed', 'confirmed'].includes(order.orderStatus) && (
@@ -186,8 +187,16 @@ export default function OrderCenter({ role }) {
         setError('');
         setMessage('');
         try {
-            await customerAPIs.cancelOrder(orderId);
-            setMessage('Order cancelled. You can find it in your cancelled orders.');
+            const result = await customerAPIs.cancelOrder(orderId);
+            if (!result?.success) {
+                throw new Error(result?.message || 'The order could not be cancelled.');
+            }
+            const refundStatus = String(result.cancelledOrder?.refund?.status || '').toUpperCase();
+            setMessage(refundStatus === 'PENDING'
+                ? 'Cancellation accepted. Your refund is being processed.'
+                : refundStatus === 'SUCCEEDED'
+                    ? 'Order cancelled and refunded successfully.'
+                    : 'Order cancelled. You can find it in your cancelled orders.');
             await loadOrders();
         } catch (requestError) {
             setError(requestError.response?.data?.message || requestError.message || 'The order could not be cancelled.');

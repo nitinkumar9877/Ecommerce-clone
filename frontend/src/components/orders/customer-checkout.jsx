@@ -15,11 +15,13 @@ const initialAddress = {
     country: 'India',
 };
 
+const pendingStripeCartKey = 'shopsphere-pending-stripe-cart';
+
 function getErrorMessage(error) {
     return error.response?.data?.message || error.message || 'We could not place your order. Please try again.';
 }
 
-export default function CodCheckout({ id, cartItems, user, onOrderPlaced }) {
+export default function CustomerCheckout({ id, cartItems, user, onOrderPlaced }) {
     const [address, setAddress] = useState({
         ...initialAddress,
         name: user?.name || user?.username || '',
@@ -27,6 +29,7 @@ export default function CodCheckout({ id, cartItems, user, onOrderPlaced }) {
     });
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState('cod');
 
     const updateAddress = (event) => {
         setAddress((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -39,17 +42,42 @@ export default function CodCheckout({ id, cartItems, user, onOrderPlaced }) {
         setSubmitting(true);
 
         try {
-            const response = await customerAPIs.createOrder({
+            if (paymentMethod === 'stripe') {
+                window.sessionStorage.setItem(
+                    pendingStripeCartKey,
+                    JSON.stringify(cartItems.map(({ product }) => String(product._id))),
+                );
+            }
+            const orderData = {
                 products: cartItems.map(({ product, quantity }) => ({
                     productId: product._id,
                     quantity: Number(quantity),
                 })),
                 shippingAddress: address,
-            });
+            };
+            const response = paymentMethod === 'stripe'
+                ? await customerAPIs.createOrderUsingStripe(orderData)
+                : await customerAPIs.createOrder(orderData);
             const body = response?.data ?? response;
             if (body?.success !== true) {
                 throw new Error(body?.message || 'We could not confirm the order response. Check your order history before trying again.');
             }
+
+            if (paymentMethod === 'stripe') {
+                const checkoutUrl = body.payment?.url;
+                let checkout;
+                try {
+                    checkout = new URL(checkoutUrl);
+                } catch {
+                    throw new Error('Stripe did not return a valid secure checkout link. Check your order history before trying again.');
+                }
+                if (checkout.protocol !== 'https:' || checkout.hostname !== 'checkout.stripe.com') {
+                    throw new Error('Stripe returned an unexpected checkout link. Check your order history before trying again.');
+                }
+                window.location.assign(checkout.href);
+                return;
+            }
+
             const order = body.order ?? body.data?.order ?? body.data;
             if (!order?._id && !order?.id) {
                 throw new Error('The order response did not include an order ID. Check your order history before trying again.');
@@ -104,22 +132,44 @@ export default function CodCheckout({ id, cartItems, user, onOrderPlaced }) {
                 </label>
             </div>
 
-            <div className={styles.paymentOptions} aria-label="Payment method">
-                <div className={`${styles.paymentOption} ${styles.paymentSelected}`}>
+            <fieldset className={styles.paymentOptions}>
+                <legend>Choose how to pay</legend>
+                <label className={`${styles.paymentOption} ${paymentMethod === 'cod' ? styles.paymentSelected : ''}`}>
+                    <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="cod"
+                        checked={paymentMethod === 'cod'}
+                        onChange={() => { setPaymentMethod('cod'); setError(''); }}
+                    />
                     <FiTruck aria-hidden="true" />
                     <span><strong>Cash on delivery</strong><small>Pay when your order arrives</small></span>
-                    <FiCheck className={styles.paymentCheck} aria-hidden="true" />
-                </div>
-                <div className={`${styles.paymentOption} ${styles.paymentUnavailable}`} aria-disabled="true">
+                    {paymentMethod === 'cod' && <FiCheck className={styles.paymentCheck} aria-hidden="true" />}
+                </label>
+                <label className={`${styles.paymentOption} ${paymentMethod === 'stripe' ? styles.paymentSelected : ''}`}>
+                    <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="stripe"
+                        checked={paymentMethod === 'stripe'}
+                        onChange={() => { setPaymentMethod('stripe'); setError(''); }}
+                    />
                     <FiCreditCard aria-hidden="true" />
-                    <span><strong>UPI payment</strong><small>Coming soon</small></span>
-                </div>
-            </div>
+                    <span><strong>Card or supported wallet</strong><small>Secure checkout powered by Stripe</small></span>
+                    {paymentMethod === 'stripe' && <FiCheck className={styles.paymentCheck} aria-hidden="true" />}
+                </label>
+            </fieldset>
 
             <button className={styles.placeOrderButton} type="submit" disabled={submitting}>
-                {submitting ? 'Placing your order…' : 'Place COD order'}
+                {submitting
+                    ? (paymentMethod === 'stripe' ? 'Opening secure checkout…' : 'Placing your order…')
+                    : (paymentMethod === 'stripe' ? 'Continue to secure checkout' : 'Place COD order')}
             </button>
-            <p className={styles.checkoutFootnote}>Your order is sent securely using your signed-in customer session.</p>
+            <p className={styles.checkoutFootnote}>
+                {paymentMethod === 'stripe'
+                    ? 'You will enter your payment details on Stripe’s secure checkout page.'
+                    : 'Your order is sent securely using your signed-in customer session.'}
+            </p>
         </form>
     );
 }

@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { FiArrowLeft, FiMapPin, FiPackage, FiShield, FiTruck } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowLeft, FiCheckCircle, FiClock, FiMapPin, FiPackage, FiRefreshCw, FiShield, FiTruck } from 'react-icons/fi';
 import { customerAPIs } from '@/services/customer.services';
 import { sellerAPIs } from '@/services/seller.services';
 import { useAuth } from '@/context/auth-context';
 import HoldToCancel from './hold-to-cancel';
+import { canCancelCustomerOrder } from './order-cancellation';
 import styles from './orders.module.scss';
 
 function getOrder(response) {
@@ -35,6 +36,7 @@ function getProductImage(item) {
 
 const milestones = ['placed', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'completed'];
 const statusNames = {
+    pending_payment: 'Awaiting payment confirmation',
     placed: 'Order placed',
     confirmed: 'Confirmed by seller',
     processing: 'Preparing your order',
@@ -46,11 +48,88 @@ const statusNames = {
     returned: 'Returned',
 };
 
+function getPaymentPresentation(order) {
+    const method = String(order.paymentMethod || '').toLowerCase();
+    const status = String(order.paymentStatus || '').toLowerCase();
+    const isStripe = method === 'stripe';
+    const methodLabel = isStripe ? 'Online payment · Stripe' : method === 'cod' ? 'Cash on delivery' : 'Payment method';
+    const refundStatus = String(order.refundStatus || '').toUpperCase();
+
+    if (isStripe && ['REQUESTED', 'PENDING'].includes(refundStatus)) {
+        return {
+            methodLabel,
+            statusLabel: 'Refund processing',
+            badgeLabel: 'REFUND PENDING',
+            description: 'Your cancellation was accepted. Stripe is processing the refund.',
+            statusClass: 'paymentPending',
+            StatusIcon: FiClock,
+        };
+    }
+
+    if (status === 'paid') {
+        return {
+            methodLabel,
+            statusLabel: 'Payment received',
+            badgeLabel: 'PAID',
+            description: order.paidAt ? `Paid ${formatDate(order.paidAt)}.` : 'Your payment has been confirmed.',
+            statusClass: 'paymentPaid',
+            StatusIcon: FiCheckCircle,
+        };
+    }
+
+    if (status === 'failed') {
+        return {
+            methodLabel,
+            statusLabel: 'Payment unsuccessful',
+            badgeLabel: 'FAILED',
+            description: 'The payment was not confirmed. If you believe you were charged, contact support before trying again.',
+            statusClass: 'paymentFailed',
+            StatusIcon: FiAlertCircle,
+        };
+    }
+
+    if (status === 'refunded') {
+        return {
+            methodLabel,
+            statusLabel: 'Payment refunded',
+            badgeLabel: 'REFUNDED',
+            description: 'The payment has been refunded.',
+            statusClass: 'paymentRefunded',
+            StatusIcon: FiCheckCircle,
+        };
+    }
+
+    if (status === 'pending') {
+        return {
+            methodLabel,
+            statusLabel: isStripe ? 'Confirming online payment' : method === 'cod' ? 'Due on delivery' : 'Payment confirmation pending',
+            badgeLabel: isStripe ? 'PENDING CONFIRMATION' : method === 'cod' ? 'DUE ON DELIVERY' : 'PENDING',
+            description: isStripe
+                ? 'Stripe confirmation is still pending. This page checks periodically; refresh for the latest status.'
+                : method === 'cod'
+                    ? 'Pay when your order arrives.'
+                    : 'The payment status has not been confirmed yet.',
+            statusClass: 'paymentPending',
+            StatusIcon: FiClock,
+        };
+    }
+
+    return {
+        methodLabel,
+        statusLabel: 'Payment status unavailable',
+        badgeLabel: 'STATUS UNAVAILABLE',
+        description: 'We could not read a confirmed payment status for this order.',
+        statusClass: 'paymentUnknown',
+        StatusIcon: FiAlertCircle,
+    };
+}
+
 export default function OrderDetail({ orderId, role }) {
     const { user } = useAuth();
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
+    const [paymentRefreshing, setPaymentRefreshing] = useState(false);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
     const basePath = role === 'seller' ? '/me-seller/orders' : '/customer/orders';
@@ -84,14 +163,76 @@ export default function OrderDetail({ orderId, role }) {
         return () => { active = false; };
     }, [fetchOrder]);
 
+    useEffect(() => {
+        const isStripePending = role === 'customer'
+            && String(order?.paymentMethod || '').toLowerCase() === 'stripe'
+            && String(order?.paymentStatus || '').toLowerCase() === 'pending';
+        if (!isStripePending) return undefined;
+
+        let active = true;
+        let checking = false;
+        let attempts = 0;
+        const interval = window.setInterval(async () => {
+            if (checking) return;
+            checking = true;
+            attempts += 1;
+            try {
+                const latestOrder = await fetchOrder();
+                if (!active) return;
+                setOrder(latestOrder);
+                if (String(latestOrder.paymentStatus || '').toLowerCase() !== 'pending' || attempts >= 10) {
+                    window.clearInterval(interval);
+                }
+            } catch (requestError) {
+                if (active) {
+                    setError(requestError.response?.data?.message || requestError.message || 'Payment status could not be refreshed.');
+                }
+                window.clearInterval(interval);
+            } finally {
+                checking = false;
+            }
+        }, 3000);
+
+        return () => {
+            active = false;
+            window.clearInterval(interval);
+        };
+    }, [fetchOrder, order?.paymentMethod, order?.paymentStatus, role]);
+
     const performCustomerCancel = async () => {
         setBusy(true);
         setError('');
         setMessage('');
         try {
-            await customerAPIs.cancelOrder(orderId);
-            setMessage('Order cancelled successfully.');
-            setOrder(await fetchOrder());
+            const result = await customerAPIs.cancelOrder(orderId);
+            if (!result?.success) {
+                throw new Error(result?.message || 'The order could not be cancelled.');
+            }
+
+            const refundStatus = String(result.cancelledOrder?.refund?.status || '').toUpperCase();
+            setMessage(refundStatus === 'PENDING'
+                ? 'Cancellation accepted. Your refund is being processed.'
+                : refundStatus === 'SUCCEEDED'
+                    ? 'Order cancelled and refunded successfully.'
+                    : 'Order cancelled successfully.');
+
+            try {
+                setOrder(await fetchOrder());
+            } catch (refreshError) {
+                setOrder((currentOrder) => ({
+                    ...currentOrder,
+                    orderStatus: 'cancelled',
+                    cancelledAt: new Date().toISOString(),
+                    inventoryStatus: 'RELEASED',
+                    ...(refundStatus && { refundStatus }),
+                    ...(refundStatus === 'SUCCEEDED' && { paymentStatus: 'refunded' }),
+                }));
+                setError(
+                    `Cancellation succeeded, but order details could not be refreshed: ${
+                        refreshError.response?.data?.message || refreshError.message || 'Please refresh this page.'
+                    }`
+                );
+            }
         } catch (requestError) {
             setError(requestError.response?.data?.message || requestError.message || 'The order could not be cancelled.');
         } finally {
@@ -119,6 +260,18 @@ export default function OrderDetail({ orderId, role }) {
         }
     };
 
+    const refreshPaymentStatus = async () => {
+        setPaymentRefreshing(true);
+        setError('');
+        try {
+            setOrder(await fetchOrder());
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || requestError.message || 'Payment status could not be refreshed.');
+        } finally {
+            setPaymentRefreshing(false);
+        }
+    };
+
     if (loading) {
         return <main className={styles.page}><div className={styles.container}><div className={styles.loading} role="status"><span />Loading order details…</div></div></main>;
     }
@@ -141,8 +294,12 @@ export default function OrderDetail({ orderId, role }) {
     const total = role === 'seller'
         ? products.reduce((sum, item) => sum + (Number(item.subtotal) || Number(item.pricePerUnit) * Number(item.quantity) || 0), 0)
         : Number(order.totalAmount) || 0;
-    const activeMilestone = milestones.indexOf(status);
+    const activeMilestone = status === 'pending_payment' ? 0 : milestones.indexOf(status);
     const canceled = status === 'cancelled' || status === 'returned';
+    const canCancel = role === 'customer' && canCancelCustomerOrder(order);
+    const displayedMilestones = status === 'pending_payment' ? ['pending_payment'] : milestones;
+    const currentPayment = getPaymentPresentation(order);
+    const PaymentStatusIcon = currentPayment.StatusIcon;
 
     return (
         <main className={styles.page}>
@@ -155,7 +312,9 @@ export default function OrderDetail({ orderId, role }) {
                         <h1>{order.orderNumber || `Order ${String(order._id || order.id).slice(-8)}`}</h1>
                         <p>Placed {formatDate(order.createdAt)}</p>
                     </div>
-                    <span className={`${styles.status} ${styles[`${status.replace(/[^a-z_]/g, '')}Status`] || styles.placedStatus}`}>{status.replaceAll('_', ' ')}</span>
+                    <span className={`${styles.status} ${styles[`${status.replace(/[^a-z_]/g, '')}Status`] || styles.placedStatus}`}>
+                        {status === 'pending_payment' ? 'awaiting payment' : status.replaceAll('_', ' ')}
+                    </span>
                 </header>
 
                 {error && <p className={styles.feedbackError} role="alert">{error}</p>}
@@ -169,13 +328,14 @@ export default function OrderDetail({ orderId, role }) {
                                 <p className={styles.cancelledNotice}>This order is {status}. {order.cancelledAt ? `Updated ${formatDate(order.cancelledAt)}.` : ''}</p>
                             ) : (
                                 <ol className={styles.timeline}>
-                                    {milestones.map((milestone, index) => (
+                                    {displayedMilestones.map((milestone, index) => (
                                         <li className={`${styles.milestone} ${index <= activeMilestone ? styles.milestoneReached : ''}`} key={milestone}>
                                             <span className={styles.milestoneDot} />
                                             <div>
                                                 <strong>{statusNames[milestone]}</strong>
                                                 {milestone === 'placed' && <small>{formatDate(order.createdAt)}</small>}
                                                 {milestone === status && milestone === 'delivered' && order.deliveredAt && <small>{formatDate(order.deliveredAt)}</small>}
+                                                {milestone === 'pending_payment' && <small>The order will move forward after Stripe confirms payment.</small>}
                                             </div>
                                         </li>
                                     ))}
@@ -220,11 +380,32 @@ export default function OrderDetail({ orderId, role }) {
                             </address>
                         </article>
                         <article className={styles.paymentPanel}>
-                            <span className={styles.paymentBadge}><FiShield aria-hidden="true" /> Secure checkout</span>
-                            <h2>Cash on delivery</h2>
-                            <p>Payment is due when your order arrives. Online payment options are not available yet.</p>
+                            <span className={styles.paymentBadge}><FiShield aria-hidden="true" /> {currentPayment.methodLabel}</span>
+                            <h2 className={styles.paymentTitle}>{currentPayment.statusLabel}</h2>
+                            <p>{currentPayment.description}</p>
+                            <span
+                                className={`${styles.paymentStatus} ${styles[currentPayment.statusClass]}`}
+                                role="status"
+                                aria-live="polite"
+                            >
+                                <PaymentStatusIcon aria-hidden="true" />
+                                {currentPayment.badgeLabel}
+                            </span>
+                            {role === 'customer'
+                                && String(order.paymentMethod || '').toLowerCase() === 'stripe'
+                                && String(order.paymentStatus || '').toLowerCase() === 'pending' && (
+                                    <button
+                                        className={styles.refreshPaymentButton}
+                                        type="button"
+                                        onClick={refreshPaymentStatus}
+                                        disabled={paymentRefreshing}
+                                    >
+                                        <FiRefreshCw aria-hidden="true" />
+                                        {paymentRefreshing ? 'Checking…' : 'Refresh payment status'}
+                                    </button>
+                                )}
                         </article>
-                        {role === 'customer' && status === 'placed' && (
+                        {canCancel && (
                             <HoldToCancel onCancel={performCustomerCancel} disabled={busy} />
                         )}
                         {role === 'seller' && ['placed', 'confirmed'].includes(status) && (

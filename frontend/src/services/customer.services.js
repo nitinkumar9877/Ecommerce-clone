@@ -24,5 +24,9 @@ export const customerAPIs = {
     allCompletedOrders: async () => {
         const response = await api.get('/customer/order/completed');
         return response.data;
+    },
+    createOrderUsingStripe: async(orderData) =>{
+        const response = await api.post('/customer/order/stripe-webhook/checkOut', orderData);
+        return response.data;
     }
 };

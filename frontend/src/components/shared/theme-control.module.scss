@@ -1,0 +1,79 @@
+.themeControl {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 1200;
+}
+
+.themeButton {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #d5e0e9;
+  border-radius: 50%;
+  background: #142d46;
+  color: #ffcf69;
+  box-shadow: 0 7px 22px rgb(9 26 43 / 25%);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 200ms ease, color 200ms ease;
+
+  svg {
+    width: 22px;
+    height: 22px;
+    transition: transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  &:hover {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 11px 28px rgb(9 26 43 / 32%);
+
+    svg {
+      transform: rotate(-18deg) scale(1.12);
+    }
+  }
+
+  &:focus-visible {
+    outline: 3px solid #0067c5;
+    outline-offset: 4px;
+  }
+}
+
+:global(html[data-theme="dark"]) .themeButton {
+  border-color: #f1c75b;
+  background: #f3f7fb;
+  color: #122a3e;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 480px) {
+  .themeControl {
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .themeButton {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .themeButton,
+  .themeButton svg {
+    transition: none;
+  }
+
+  .themeButton:hover {
+    transform: none;
+  }
+}

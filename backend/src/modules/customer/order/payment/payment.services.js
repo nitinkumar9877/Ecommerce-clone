@@ -154,6 +154,14 @@ const paymentService = async (orderData, customerId) => {
 const handleStripeWebhookService = async (event) => {
     const checkoutSession = event.data.object;
     const checkoutSessionId = checkoutSession.id;
+    const paymentIntentId =
+        typeof checkoutSession.payment_intent === "string"
+            ? checkoutSession.payment_intent
+            : checkoutSession.payment_intent?.id;
+
+    console.log("----------------------------------------------------------------------------------------")
+    console.log("Payment intent id : ",paymentIntentId);
+    console.log("----------------------------------------------------------------------------------------")
     const isSuccessfulPayment = [
         "checkout.session.completed",
         "checkout.session.async_payment_succeeded"
@@ -228,7 +236,8 @@ const handleStripeWebhookService = async (event) => {
                                 paymentStatus: "paid",
                                 orderStatus: "placed",
                                 inventoryStatus: "COMMITTED",
-                                paidAt: new Date()
+                                paidAt: new Date(),
+                                paymentIntentId: paymentIntentId
                             }
                         },
                         { session: databaseSession }
@@ -252,6 +261,7 @@ const handleStripeWebhookService = async (event) => {
                 payment.failureReason = event.type;
                 await payment.save({ session: databaseSession });
             }
+
 
             await markWebhookEventProcessed(event, existingEvent, databaseSession);
         });

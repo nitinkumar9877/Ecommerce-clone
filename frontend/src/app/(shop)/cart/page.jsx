@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { FiAlertCircle, FiArrowLeft, FiMinus, FiPackage, FiPlus, FiShoppingBag, FiTrash2 } from 'react-icons/fi';
 import { useAuth } from '@/context/auth-context';
-import CodCheckout from '@/components/orders/cod-checkout';
+import CustomerCheckout from '@/components/orders/customer-checkout';
 import styles from './cart.module.scss';
 
 const formatMoney = (value) => new Intl.NumberFormat(undefined, {
@@ -146,15 +146,15 @@ export default function CartPage() {
                                 type="button"
                                 className={styles.checkoutButton}
                                 aria-expanded={checkoutOpen}
-                                aria-controls="cod-checkout"
+                                aria-controls="customer-checkout"
                                 onClick={() => setCheckoutOpen((open) => !open)}
                             >
-                                {checkoutOpen ? 'Hide delivery details' : 'Continue to delivery'}
+                                {checkoutOpen ? 'Hide checkout options' : 'Continue to checkout'}
                             </button>
-                            <p className={styles.checkoutNote}>Cash on delivery is available. UPI is coming soon.</p>
+                            <p className={styles.checkoutNote}>Choose secure Stripe checkout or pay with cash on delivery.</p>
                             {checkoutOpen && (
-                                <CodCheckout
-                                    id="cod-checkout"
+                                <CustomerCheckout
+                                    id="customer-checkout"
                                     cartItems={cartItems}
                                     user={user}
                                     onOrderPlaced={handleOrderPlaced}
