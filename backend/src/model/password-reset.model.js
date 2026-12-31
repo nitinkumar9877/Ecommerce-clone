@@ -12,13 +12,23 @@ const passwordResetSchema = new mongoose.Schema(
         consumedAt: { type: Date, default: null },
         deviceToken: { type: String, default: null },
         deviceType: { type: String, default: null },
-        deviceIP: { type: String, default: null }
+        deviceIP: { type: String, default: null },
+        resendAvailableAt: { type: Date, default: null },
+        deliveryStatus: {
+            type: String,
+            enum: ["PENDING", "DELIVERED", "FAILED"],
+            default: "PENDING"
+        }
     },
     { timestamps: true }
 );
 passwordResetSchema.index(
     { expiresAt: 1 },
     { expireAfterSeconds: 0 }
+);
+passwordResetSchema.index(
+    { userId: 1, deviceToken: 1 },
+    { unique: true, sparse: true }
 );
 
 const PasswordForgetModel = mongoose.model("PasswordReset", passwordResetSchema);

@@ -1,4 +1,4 @@
-import { api } from './api.service';
+import { api, refreshSession } from './api.service';
 
 export const authAPIs = {
     login: async (formData) => {
@@ -21,10 +21,7 @@ export const authAPIs = {
         const response = await api.post('/auth/logout');
         return response.data;
     },
-    refreshToken: async () => {
-        const response = await api.post('/auth/gen-new-access-token');
-        return response.data;
-    },
+    refreshToken: refreshSession,
     resetPassword: async (formData) => {
         const response = await api.post('/auth/reset-password', formData);
         return response.data;

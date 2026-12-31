@@ -46,8 +46,14 @@ const productCreateService = async (req, productData, uploadedImages) => {
 
 const getAllActiveProductsService = async () => {
     try {
-        const products = await ProductModel.find({ isActive: true });
-        return products;
+        const products = await ProductModel.find({ isActive: true })
+            .populate({
+                path: "seller",
+                match: { role: "seller", isActive: true, isApproved: true },
+                select: "_id"
+            })
+            .lean();
+        return products.filter(product => product.seller);
     } catch (error) {
         throw error;
     }
@@ -67,7 +73,7 @@ const updateDetails = async (productId, productData) => {
             price,
             stock,
             category
-        }, { new: true });
+        }, { new: true, runValidators: true });
         return updatedProduct;
     } catch (error) {
         throw error;
@@ -76,7 +82,6 @@ const updateDetails = async (productId, productData) => {
 
 const deleteImage = async (images) => {
     try {
-        console.log("Images :", images)
         for (const image of images) {
             if (!image.fileId) {
                 throw new Error("Existing product image is missing its ImageKit fileId");
@@ -101,7 +106,7 @@ const updateImage = async (productId, images) => {
     try {
         const updatedProduct = await ProductModel.findByIdAndUpdate(productId,
             { images: images },
-            { new: true }
+            { new: true, runValidators: true }
         );
         return updatedProduct;
     } catch (error) {

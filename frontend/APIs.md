@@ -69,3 +69,15 @@ that the order contains the seller's product and is in the expected prior state.
 
 
 http://localhost:2222/api/customer/order/stripe-webhook/checkOut <!-- Customer create order using Stripe; response.payment.url is the hosted checkout URL. Success and cancellation return to /order/success and /order/cancel. -->
+
+## Frontend integration notes
+
+- The shared Axios client reads `NEXT_PUBLIC_API_URL`, normalizes the base URL with a trailing
+  slash, sends HTTP-only-cookie credentials, applies access tokens for protected requests, and
+  deduplicates automatic refresh operations.
+- Authentication endpoints, logout, and refresh endpoints are matched by exact API path rather
+  than substring matching.
+- COD and Stripe checkout requests include an `X-Idempotency-Key` header.
+- Access tokens are never written to browser storage.
+- Cart product snapshots are stored in localStorage only for UX persistence; checkout is based
+  on product IDs and quantities and the backend calculates the authoritative order total.

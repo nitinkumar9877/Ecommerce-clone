@@ -36,7 +36,12 @@ authRouter.post("/register/admin",
 authRouter.post("/login", validateLoginMiddleware(loginValidationsSchema), login)
 authRouter.post("/logout", validateRefreshToken, logout)
 authRouter.post("/gen-new-access-token", validateRefreshToken, genNewAccessToken);
-authRouter.post("/reset-password", validateAccessToken, resetPassword);
+authRouter.post(
+    "/reset-password",
+    validateAccessToken,
+    validatePasswordMiddleware(newPasswordValidationSchema),
+    resetPassword
+);
 authRouter.get("/me", validateAccessToken, getMe);
 authRouter.post("/send-otp", validateEmailMiddleware(emailValidationSchema), forgotPasswordOtp);
 authRouter.post("/verify-otp", validateOtpMiddleware(otpValidationSchema), findresetRequest, findUserById, verifyOtpController);

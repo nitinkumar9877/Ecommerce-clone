@@ -25,6 +25,7 @@ productsRouter.post(
 
 productsRouter.patch("/:id/update-product-content",
     validateAccessToken,
+    requireSeller,
     checkProduct, checkProductOwner,
     ProductMiddleware,
     updateProductContent
@@ -32,6 +33,7 @@ productsRouter.patch("/:id/update-product-content",
 
 productsRouter.patch("/:id/update-product-image",
     validateAccessToken,
+    requireSeller,
     checkProduct, checkProductOwner,
     uploadProductImages,
     updateProductImage
@@ -39,6 +41,7 @@ productsRouter.patch("/:id/update-product-image",
 
 productsRouter.delete("/:id/delete-product",
     validateAccessToken,
+    requireSeller,
     checkProduct, checkProductOwner,
     deleteProduct
 );

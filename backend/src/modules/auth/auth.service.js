@@ -43,6 +43,9 @@ const loginAccount = async (userData) => {
         if (!user) {
             throw new Error(AUTH_MESSAGES.USER_NOT_EXIT);
         }
+        if (!user.isActive) {
+            throw new Error(AUTH_MESSAGES.USER_NOT_EXIT);
+        }
         const isPasswordSame = await comparePassword(password, user.password);
         if (!isPasswordSame) {
             throw new Error(AUTH_MESSAGES.PASSWORD_ERROR);
@@ -82,22 +85,59 @@ const createSession = async (user, req, res, deviceId) => {
         .digest("hex");
 
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await TokenModel.findOneAndUpdate(
-        { userId: user._id, deviceId },
-        {
-            $set: {
-                refreshTokenHash,
-                expiresAt,
-                userAgent: req.get("user-agent") || null,
-                ipAddress: req.ip || null,
-            },
-        },
-        {
-            upsert: true,
-            new: true,
-            runValidators: true,
+    const rotatedRefreshToken = req.cookies?.RefreshToken;
+    const previousRefreshHash = rotatedRefreshToken
+        ? crypto.createHash("sha256").update(rotatedRefreshToken).digest("hex")
+        : null;
+
+    const sessionFilter = previousRefreshHash
+        ? {
+            userId: user._id,
+            deviceId,
+            refreshTokenHash: previousRefreshHash,
+            expiresAt: { $gt: new Date() }
         }
-    );
+        : { userId: user._id, deviceId };
+
+    let session;
+    if (req.refreshSessionValidated) {
+        session = await TokenModel.findOneAndUpdate(
+            sessionFilter,
+            {
+                $set: {
+                    refreshTokenHash,
+                    expiresAt,
+                    userAgent: req.get("user-agent") || null,
+                    ipAddress: req.ip || null,
+                },
+            },
+            {
+                upsert: false,
+                new: true,
+                runValidators: true,
+            }
+        );
+    } else {
+        session = await TokenModel.findOneAndUpdate(
+            { userId: user._id, deviceId },
+            {
+                $set: {
+                    refreshTokenHash,
+                    expiresAt,
+                    userAgent: req.get("user-agent") || null,
+                    ipAddress: req.ip || null,
+                },
+            },
+            {
+                upsert: true,
+                new: true,
+                runValidators: true,
+            }
+        );
+    }
+    if (!session) {
+        throw new Error("Refresh session could not be rotated");
+    }
 
     // await setAccesstoken(res, accessToken);
     await setRefreshToken(res, refreshToken);
@@ -146,6 +186,22 @@ const setNewPassword = async (userId, newPassword, session) => {
     return true;
 };
 
+const changePasswordAndRevokeSessions = async (userId, newPassword) => {
+    const databaseSession = await mongoose.startSession();
+    try {
+        await databaseSession.withTransaction(async () => {
+            await setNewPassword(userId, newPassword, databaseSession);
+            await TokenModel.deleteMany(
+                { userId },
+                { session: databaseSession }
+            );
+        });
+        return true;
+    } finally {
+        await databaseSession.endSession();
+    }
+};
+
 const generateAndSendOtp = async (req, res) => {
     try {
         const user = req.user;
@@ -157,29 +213,32 @@ const generateAndSendOtp = async (req, res) => {
             otp,
             username
         });
-        return true;
+        return otp;
     } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Failed to generate and send OTP",
-            error: error.message
-        });
+        throw error;
     }
 };
 
 const saveOtpInDb = async (req, res, otp, deviceId) => {
     try {
-        console.log("OTP to be saved in DB: ");
         const user = req.user;
         const otpHash = hashOtp(otp);
         const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // OTP valid for 5 minutes
-        console.log("OTP Hash: ", otpHash);
         const deviceToken = deviceId;
         const deviceType = req.headers['user-agent'] || 'unknown';
         const deviceIP = req.ip || 'unknown';
         const requestId = getRequestId();
-        await PasswordForgetModel.findOneAndUpdate(
-            { userId: user._id, deviceToken, deviceType, deviceIP },
+        const now = new Date();
+        const resendAvailableAt = new Date(now.getTime() + 60 * 1000);
+        const savedRequest = await PasswordForgetModel.findOneAndUpdate(
+            {
+                userId: user._id,
+                deviceToken,
+                $or: [
+                    { resendAvailableAt: null },
+                    { resendAvailableAt: { $lte: now } }
+                ]
+            },
             {
                 $set: {
                     method: "otp",
@@ -189,6 +248,10 @@ const saveOtpInDb = async (req, res, otp, deviceId) => {
                     attempts: 0,
                     isOtpVerified: false,
                     consumedAt: null,
+                    resendAvailableAt,
+                    deliveryStatus: "PENDING",
+                    deviceType,
+                    deviceIP,
                 },
             },
             {
@@ -197,14 +260,19 @@ const saveOtpInDb = async (req, res, otp, deviceId) => {
                 runValidators: true,
             }
         );
-        console.log("OTP saved in database successfully");
+        if (!savedRequest || !savedRequest.resetRequestId) {
+            const error = new Error("Failed to persist OTP request");
+            error.statusCode = 500;
+            throw error;
+        }
         return requestId;
     } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Failed to save OTP in database",
-            error: error.message
-        });
+        if (error.code === 11000) {
+            const cooldownError = new Error("Please wait before requesting another OTP");
+            cooldownError.statusCode = 429;
+            throw cooldownError;
+        }
+        throw error;
     }
 };
 
@@ -292,5 +360,6 @@ module.exports = {
     saveOtpInDb,
     verifyOtpService,
     updateOtpAttempts,
-    completePasswordReset
+    completePasswordReset,
+    changePasswordAndRevokeSessions
 };

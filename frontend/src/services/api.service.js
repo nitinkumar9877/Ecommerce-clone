@@ -15,37 +15,75 @@ const BASE_URL = API_URL.endsWith("/") ? API_URL : `${API_URL}/`;
 export const api = axios.create({
     baseURL: BASE_URL,
     withCredentials: true,
+    timeout: 30000,
 });
 
 // Endpoints that don't require an access token.
-const shouldSkipAccessToken = (url = "") => {
-    const excludedEndpoints = [
+export const getApiPath = (url = "") => {
+    try {
+        const parsed = new URL(url, "http://localhost");
+        const pathname = parsed.pathname.replace(/\/+$/, "") || "/";
+        return pathname === "/api"
+            ? "/"
+            : pathname.replace(/^\/api(?=\/|$)/, "") || "/";
+    } catch {
+        return String(url).split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+    }
+};
+
+export const shouldSkipAccessToken = (url = "") => {
+    const publicEndpoints = new Set([
         "/auth/login",
         "/auth/register",
         "/auth/register/seller",
         "/auth/register/admin",
         "/auth/gen-new-access-token",
-    ];
-
-    return excludedEndpoints.some((endpoint) =>
-        url.includes(endpoint)
-    );
+    ]);
+    return publicEndpoints.has(getApiPath(url));
 };
 
 // Endpoints that must not trigger token refreshing.
-const shouldSkipRefresh = (url = "") => {
-    const excludedEndpoints = [
+export const shouldSkipRefresh = (url = "") => {
+    const excludedEndpoints = new Set([
         "/auth/login",
         "/auth/register",
         "/auth/register/seller",
         "/auth/register/admin",
         "/auth/logout",
         "/auth/gen-new-access-token",
-    ];
+    ]);
+    return excludedEndpoints.has(getApiPath(url));
+};
 
-    return excludedEndpoints.some((endpoint) =>
-        url.includes(endpoint)
-    );
+export const refreshSession = () => {
+    if (!refreshPromise) {
+        refreshPromise = axios
+            .post(
+                `${BASE_URL}auth/gen-new-access-token`,
+                {},
+                {
+                    withCredentials: true,
+                    timeout: 30000,
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                }
+            )
+            .then((response) => {
+                const payload = response.data?.data ?? response.data;
+                const accessToken = payload?.accessToken;
+                if (!accessToken) {
+                    throw new Error("New access token not received.");
+                }
+                tokenManager.setToken(accessToken);
+                return response.data;
+            })
+            .finally(() => {
+                refreshPromise = null;
+            });
+    }
+
+    return refreshPromise;
 };
 
 // Notify AuthContext when the session expires.
@@ -111,51 +149,12 @@ api.interceptors.response.use(
         originalRequest._retry = true;
 
         try {
-            // If another request is already refreshing,
-            // wait for the same promise.
-            if (!refreshPromise) {
-                refreshPromise = axios
-                    .post(
-                        `${BASE_URL}auth/gen-new-access-token`,
-                        {},
-                        {
-                            withCredentials: true,
-                            headers: {
-                                "Content-Type": "application/json",
-                            },
-                        }
-                    )
-                    .then((response) => {
-                        const payload =
-                            response.data?.data ??
-                            response.data;
-
-                        const newAccessToken =
-                            payload?.accessToken;
-
-                        if (!newAccessToken) {
-                            throw new Error(
-                                "New access token not received."
-                            );
-                        }
-
-                        // Save the new access token in memory.
-                        tokenManager.setToken(newAccessToken);
-
-                        return newAccessToken;
-                    })
-                    .catch((refreshError) => {
-                        notifyWhenSessionExpire();
-
-                        throw refreshError;
-                    })
-                    .finally(() => {
-                        refreshPromise = null;
-                    });
-            }
-
-            // Wait for the refresh operation.
-            const newAccessToken = await refreshPromise;
+            const responseData = await refreshSession().catch((refreshError) => {
+                notifyWhenSessionExpire();
+                throw refreshError;
+            });
+            const payload = responseData?.data ?? responseData;
+            const newAccessToken = payload?.accessToken;
 
             // Attach the new access token.
             originalRequest.headers =

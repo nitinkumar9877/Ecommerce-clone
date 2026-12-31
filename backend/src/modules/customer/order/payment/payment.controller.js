@@ -3,11 +3,31 @@ const { createOrderService } = require("../order.services");
 const { paymentService, handleStripeWebhookService } = require("./payment.services.js");
 const stripe = require("../../../../config/stripe.config.js");
 const configData = require("../../../../config/environment.config.js");
+const logger = require("../../../../utils/logger.js");
+const {
+    beginIdempotentRequest,
+    completeIdempotentRequest,
+    failIdempotentRequest,
+    reconcileIdempotentRequest
+} = require("../../../../utils/idempotency.utils.js");
 
 const createStripeOrder = async (req, res) => {
     try {
         const customerId = req.user.id;
         const orderData = req.data;
+        const idempotency = await beginIdempotentRequest({
+            req,
+            customerId,
+            operation: "create-stripe-checkout",
+            payload: orderData
+        });
+        if (idempotency.duplicate) {
+            return res.status(200).json({
+                ...idempotency.response,
+                duplicate: true
+            });
+        }
+        req.idempotencyRecord = idempotency.record;
         const result = await createOrderService(
             PAYMENT_METHODS.STRIPE,
             orderData,
@@ -15,9 +35,9 @@ const createStripeOrder = async (req, res) => {
         );
         const hasAcceptedOrders = result.eligibleOrders.length > 0;
         const payment = hasAcceptedOrders
-            ? await paymentService(result, customerId)
+            ? await paymentService(result, customerId, idempotency.requestKey)
             : null;
-        return res.status(hasAcceptedOrders ? 201 : 422).json({
+        const response = {
             success: hasAcceptedOrders,
             message: hasAcceptedOrders
                 ? "Eligible products have been ordered successfully"
@@ -25,13 +45,28 @@ const createStripeOrder = async (req, res) => {
             ...result,
             order: hasAcceptedOrders ? result.eligibleOrders[0] : null,
             payment
-        });
+        };
+        await completeIdempotentRequest(idempotency.record, response);
+        return res.status(hasAcceptedOrders ? 201 : 422).json(response);
     } catch (error) {
-        console.error("Create Stripe order error:", error);
-        return res.status(500).json({
+        if (req.idempotencyRecord) {
+            if (error.reconciliationRequired) {
+                await reconcileIdempotentRequest(
+                    req.idempotencyRecord,
+                    error.reconciliationReason || "Checkout outcome requires reconciliation"
+                );
+            } else {
+                await failIdempotentRequest(req.idempotencyRecord);
+            }
+        }
+        logger.error("Stripe order creation failed", { error: error.message });
+        const statusCode = error.statusCode || 500;
+        return res.status(statusCode).json({
             success: false,
-            message: "Error creating stripe order",
-            error: error.message
+            message: statusCode === 500
+                ? "Error creating stripe order"
+                : error.message,
+            ...(error.code && { code: error.code })
         });
     }
 }
@@ -41,13 +76,13 @@ const stripeWebhook = async (req, res) => {
     let event;
 
     if (!Buffer.isBuffer(req.body)) {
-        console.error("Stripe webhook body was not received as a raw buffer");
+        logger.warn("Stripe webhook rejected because raw body was missing");
         return res.status(400).send("Webhook Error: raw request body is required");
     }
     try {
         event = stripe.webhooks.constructEvent(req.body, signature, configData.STRIPE_WEBHOOK_SECRET);
     } catch (err) {
-        console.error("Webhook signature verification failed:", err.message);
+        logger.warn("Stripe webhook signature verification failed", { error: err.message });
         return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
@@ -61,11 +96,13 @@ const stripeWebhook = async (req, res) => {
             await handleStripeWebhookService(event);
             res.status(200).json({ received: true });
         } catch (error) {
-            console.error(`Error handling Stripe event ${event.id}:`, error);
+            logger.error("Stripe webhook handling failed", {
+                eventId: event.id,
+                error: error.message
+            });
             res.status(500).send("Internal Server Error");
         }
     } else {
-        console.log("Received unhandled event type:", event.type);
         res.status(200).json({ received: true });
     }
 }

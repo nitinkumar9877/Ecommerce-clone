@@ -19,9 +19,7 @@ const IsProductInWish = async (req, res) => {
 const getUserAllWishListProducts = async (req, res) => {
     try {
         const productIds = await getUserAllWishListProductsService(req, res);
-        console.log("productIds : ",productIds);
         const products = await getProducts(productIds);
-        console.log("products : ",products);
         return res.status(200).json({
             success: true,
             message: "Wishlist products fetched successfully",

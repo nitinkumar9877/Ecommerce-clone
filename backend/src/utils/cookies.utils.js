@@ -1,63 +1,73 @@
 const jwt = require("jsonwebtoken");
 const configData = require("../config/environment.config.js");
 const isProduction = configData.NODE_ENV === "production";
-const crossSiteSameSite = isProduction ? "none" : "lax";
+const refreshCookieOptions = {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+};
+
+const deviceCookieOptions = {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "strict",
+    path: "/",
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+};
 
 const generateToken = (payload) => {
-    try {
-        const accessToken = jwt.sign(payload, configData.JWT_ACCESS_SECRET, { expiresIn: '15m' });
-        const refreshToken = jwt.sign(payload, configData.JWT_REFRESH_SECRET, { expiresIn: '7d' });
-        return { accessToken, refreshToken }
-    } catch (error) {
-        return null;
-    };
-};
+    const accessToken = jwt.sign(
+        { ...payload, tokenType: "access" },
+        configData.JWT_ACCESS_SECRET,
+        { expiresIn: "15m", algorithm: "HS256" }
+    );
 
-const setAccesstoken = (res, accessToken) => {
-    res.cookie("AccessToken", accessToken, {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: crossSiteSameSite,
-        maxAge: 15 * 60 * 1000
-    });
-}
+    const refreshToken = jwt.sign(
+        { ...payload, tokenType: "refresh" },
+        configData.JWT_REFRESH_SECRET,
+        { expiresIn: "7d", algorithm: "HS256" }
+    );
+
+    return { accessToken, refreshToken };
+};
 
 const setRefreshToken = (res, refreshToken) => {
-    res.cookie("RefreshToken", refreshToken, {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: crossSiteSameSite,
-        maxAge: 7 * 24 * 60 * 60 * 1000
-    })
-}
+    res.cookie(
+        "RefreshToken",
+        refreshToken,
+        refreshCookieOptions
+    );
+};
 
 const setDeviceId = (res, deviceId) => {
-    res.cookie("deviceId", deviceId, {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? "none" : "strict",
-        path: "/",
-        maxAge: 365 * 24 * 60 * 60 * 1000,
-    })
-}
+    res.cookie(
+        "deviceId",
+        deviceId,
+        deviceCookieOptions
+    );
+};
 
 const clearCookies = (res) => {
-    // res.clearCookie("AccessToken", {
-    //     httpOnly: true,
-    //     secure: isProduction,
-    //     sameSite: "lax",
-    // });
     res.clearCookie("RefreshToken", {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: crossSiteSameSite,
+        httpOnly: refreshCookieOptions.httpOnly,
+        secure: refreshCookieOptions.secure,
+        sameSite: refreshCookieOptions.sameSite,
+        path: refreshCookieOptions.path,
     });
+
     res.clearCookie("deviceId", {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? "none" : "strict",
-        path: "/",
+        httpOnly: deviceCookieOptions.httpOnly,
+        secure: deviceCookieOptions.secure,
+        sameSite: deviceCookieOptions.sameSite,
+        path: deviceCookieOptions.path,
     });
 };
 
-module.exports = { generateToken, setAccesstoken, setRefreshToken, setDeviceId, clearCookies }
+module.exports = {
+    generateToken,
+    setRefreshToken,
+    setDeviceId,
+    clearCookies,
+};

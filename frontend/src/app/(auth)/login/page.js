@@ -4,6 +4,7 @@ import AuthLeftDesign from '../../../components/auth/auth-left-design.module.jsx
 import LoginForm from '@/components/auth/login-form';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
+import { getSafePostLoginRedirect } from '@/utils/navigation.utils';
 
 export default function LoginAccount() {
     const { login } = useAuth();
@@ -14,24 +15,8 @@ export default function LoginAccount() {
             throw new Error('Login could not be completed. Please try again.');
         }
 
-        if (user.role === 'admin') {
-            router.replace('/admin');
-            return;
-        }
-        if (user.role === 'seller') {
-            router.replace('/me-seller');
-            return;
-        }
-
-        const next = new URLSearchParams(window.location.search).get('next');
-        const safeNext = next?.startsWith('/') && !next.startsWith('//')
-            ? next.split(/[?#]/)[0]
-            : '';
-        const isProtectedOrAuthPage = ['/admin', '/me-seller', '/header', '/login', '/user-register', '/seller-register', '/forget-password'].some((path) => (
-            safeNext === path || safeNext.startsWith(`${path}/`)
-        ));
-        const isSellerPage = safeNext === '/seller' || safeNext.startsWith('/seller/');
-        router.replace(safeNext && !isProtectedOrAuthPage && !isSellerPage ? next : '/customer');
+        const redirect = getSafePostLoginRedirect(window.location.search, user.role);
+        router.replace(redirect);
     };
     return (
         <div className={styles['wrapper']}>

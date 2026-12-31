@@ -73,7 +73,12 @@ if (!process.env.STRIPE_CURRENCY) {
     throw new Error("STRIPE_CURRENCY is not define in the environment variable");
 };
 
-if (!process.env.FRONTEND_URL) {
+const frontendUrl = process.env.FRONTEND_URL ||
+    (process.env.NODE_ENV === "production"
+        ? null
+        : "http://localhost:3000");
+
+if (process.env.NODE_ENV === "production" && !frontendUrl) {
     throw new Error("FRONTEND_URL is not define in the environment variable");
 };
 
@@ -96,7 +101,7 @@ const configData = {
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_CURRENCY: process.env.STRIPE_CURRENCY,
-    FRONTEND_URL: process.env.FRONTEND_URL
+    FRONTEND_URL: frontendUrl
 };
 
 module.exports = configData;

@@ -20,6 +20,11 @@ const getAllProductsService = async (sellerId) => {
 const toggalProductActivation = async (sellerId, productId) => {
     try {
         let product = await ProductModel.findById(productId);
+        if (!product) {
+            const error = new Error("Product not found");
+            error.statusCode = 404;
+            throw error;
+        }
         const active = product.isActive;
         if (product.seller.toString() !== sellerId) {
             throw new Error("Only owner can allow to active or deactive the product");

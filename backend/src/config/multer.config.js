@@ -1,4 +1,5 @@
 const multer = require("multer");
+const AppError = require("../utils/app-error.js");
 
 const allowedImageTypes = new Set([
     "image/jpeg",
@@ -15,9 +16,13 @@ const uploadImgMulter = multer({
         if (allowedImageTypes.has(file.mimetype)) {
             return callback(null, true);
         }
-        const error = new Error("Only JPEG, PNG, and WebP images are allowed");
-        error.code = "INVALID_IMAGE_TYPE";
-        return callback(error);
+        return callback(
+            new AppError(
+                "Only JPEG, PNG, and WebP images are allowed",
+                400,
+                "INVALID_IMAGE_TYPE"
+            )
+        );
     }
 });
 module.exports = { uploadImgMulter };

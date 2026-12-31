@@ -10,11 +10,16 @@ const { registerAccount,
     saveOtpInDb,
     verifyOtpService,
     updateOtpAttempts,
-    completePasswordReset
+    completePasswordReset,
+    changePasswordAndRevokeSessions
 } = require('./auth.service.js')
 const { verifyOtp, generateOtp } = require("./utils/otp.utils.js");
 const userModel = require("../../model/user.model.js");
 const { getRequestId } = require("./utils/requestId.utils.js");
+const PasswordForgetModel = require("../../model/password-reset.model.js");
+const { sendOtpEmail } = require("./utils/email.utils.js");
+const { clearCookies } = require("../../utils/cookies.utils.js");
+const logger = require("../../utils/logger.js");
 
 const registerUser = async (req, res) => {
     try {
@@ -172,22 +177,27 @@ const resetPassword = async (req, res) => {
     try {
         const user = req.user;
         const { oldPassword, newPassword } = req.body;
+        if (typeof oldPassword !== "string" || !oldPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide the current password"
+            });
+        }
         const response = await compaireOldAndUserPassword(user._id, oldPassword);
-        console.log("response : ", response);
         if (!response) {
             return res.status(400).json({
                 success: false,
                 message: "Please Enter the correct old Password"
             })
         }
-        console.log("old password is verified")
         if (oldPassword == newPassword) {
             return res.status(400).json({
                 success: false,
                 message: "Old password and new password is same"
             })
         }
-        await setNewPassword(user._id, newPassword);
+        await changePasswordAndRevokeSessions(user._id, newPassword);
+        clearCookies(res);
         return res.status(200).json({
             success: true,
             message: "password upate successFully",
@@ -225,14 +235,39 @@ const forgotPasswordOtp = async (req, res) => {
         const { email } = req.data;
         const user = await userModel.findOne({ email: email.toLowerCase() });
         const deviceId = ensureDeviceIdCookie(res, req);
-        let otp;
         let requestId;
         if (user) {
             req.user = user;
-            otp = await generateAndSendOtp(req, res);
+            const otp = generateOtp();
             requestId = await saveOtpInDb(req, res, otp, deviceId);
+            try {
+                await sendOtpEmail({
+                    to: user.email,
+                    otp,
+                    username: user.username
+                });
+                await PasswordForgetModel.findOneAndUpdate(
+                    { resetRequestId: requestId },
+                    { $set: { deliveryStatus: "DELIVERED" } }
+                );
+            } catch (emailError) {
+                await PasswordForgetModel.findOneAndUpdate(
+                    { resetRequestId: requestId },
+                    {
+                        $set: {
+                            otpHash: null,
+                            deliveryStatus: "FAILED",
+                            consumedAt: new Date()
+                        }
+                    }
+                );
+                return res.status(200).json({
+                    success: true,
+                    message: "If an account exists, an OTP has been sent",
+                    requestId: getRequestId()
+                });
+            }
         } else {
-            otp = generateOtp();
             requestId = getRequestId();
         }
         return res.status(200).json({
@@ -241,7 +276,7 @@ const forgotPasswordOtp = async (req, res) => {
             requestId
         });
     } catch (error) {
-        return res.status(500).json({
+        return res.status(error.statusCode || 500).json({
             success: false,
             message: "Failed to send OTP",
             error: error.message
@@ -262,7 +297,7 @@ const verifyOtpController = async (req, res) => {
             userId: req.userId
         });
     } catch (error) {
-        console.error("Verify OTP Error:", error);
+        logger.error("OTP verification failed", { error: error.message });
         if (error.message === "Invalid OTP") {
             return res.status(400).json({
                 success: false,
@@ -293,7 +328,7 @@ const setNewPasswordAfterVerification = async (req, res) => {
             message: "Password updated successfully"
         });
     } catch (error) {
-        console.error("Set New Password Error:", error);
+        logger.error("Password update failed", { error: error.message });
         return res.status(500).json({
             success: false,
             message: "Failed to set new password",
@@ -305,12 +340,13 @@ const setNewPasswordAfterVerification = async (req, res) => {
 const generateNewPasswordController = async (req, res) => {
     try {
         await completePasswordReset(req.otpRecord, req.data.newPassword);
+        clearCookies(res);
         return res.status(200).json({
             success: true,
             message: "Password updated successfully"
         });
     } catch (error) {
-        console.error("Generate New Password Error:", error);
+        logger.error("Password reset failed", { error: error.message });
         return res.status(error.statusCode || 500).json({
             success: false,
             message: "Failed to generate new password",

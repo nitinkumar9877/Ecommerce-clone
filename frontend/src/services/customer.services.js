@@ -1,8 +1,17 @@
 import { api } from './api.service';
 
+const createIdempotencyKey = () => {
+    if (typeof globalThis.crypto?.randomUUID === "function") {
+        return globalThis.crypto.randomUUID();
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+};
+
 export const customerAPIs = {
     createOrder: async (orderData) => {
-        const response = await api.post('/customer/order/cod', orderData);
+        const response = await api.post('/customer/order/cod', orderData, {
+            headers: { "X-Idempotency-Key": createIdempotencyKey() }
+        });
         return response.data;
     },
     getCustomerOrders: async () => {
@@ -26,7 +35,9 @@ export const customerAPIs = {
         return response.data;
     },
     createOrderUsingStripe: async(orderData) =>{
-        const response = await api.post('/customer/order/stripe-webhook/checkOut', orderData);
+        const response = await api.post('/customer/order/stripe-webhook/checkOut', orderData, {
+            headers: { "X-Idempotency-Key": createIdempotencyKey() }
+        });
         return response.data;
     }
 };

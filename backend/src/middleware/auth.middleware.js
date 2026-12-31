@@ -1,7 +1,10 @@
 const jwt = require("jsonwebtoken")
+const crypto = require("node:crypto");
 const configData = require("../config/environment.config");
 const userModel = require("../model/user.model");
 const PasswordForgetModel = require("../model/password-reset.model");
+const TokenModel = require("../model/token.model");
+const logger = require("../utils/logger.js");
 const validateRegisterMiddleware = (registerValidationsSchema) => {
     return (req, res, next) => {
         if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
@@ -85,7 +88,15 @@ const validateAccessToken = async (req, res, next) => {
             });
         }
         // 2. Verify access token
-        const decoded = jwt.verify(accessToken, configData.JWT_ACCESS_SECRET);
+        const decoded = jwt.verify(accessToken, configData.JWT_ACCESS_SECRET, {
+            algorithms: ["HS256"]
+        });
+        if (decoded.tokenType !== "access") {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid access token type"
+            });
+        }
 
         // 3. Extract user ID
         const userId = decoded.userid;
@@ -101,10 +112,16 @@ const validateAccessToken = async (req, res, next) => {
         const user = await userModel.findById(userId)
             .select("-password");
 
-        if (!user) {
+        if (!user || !user.isActive) {
             return res.status(401).json({
                 success: false,
                 message: "User not found"
+            });
+        }
+        if (decoded.role && decoded.role !== user.role) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid access token payload"
             });
         }
 
@@ -127,7 +144,7 @@ const validateAccessToken = async (req, res, next) => {
             });
         }
 
-        console.error("Access Token Error:", error);
+        logger.error("Access token validation failed", { error: error.message });
 
         return res.status(500).json({
             success: false,
@@ -145,17 +162,50 @@ const validateRefreshToken = async (req, res, next) => {
                 message: "You are not logged in."
             });
         }
-        const decoded = jwt.verify(refreshToken, configData.JWT_REFRESH_SECRET);
+        const decoded = jwt.verify(refreshToken, configData.JWT_REFRESH_SECRET, {
+            algorithms: ["HS256"]
+        });
+        if (decoded.tokenType !== "refresh") {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid refresh token type"
+            });
+        }
         const userId = decoded.userid;
+        const deviceId = decoded.deviceId;
         if (!userId) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid refresh token payload"
             });
         }
+        if (!deviceId || req.cookies?.deviceId !== deviceId) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid device session"
+            });
+        }
+        const refreshTokenHash = crypto
+            .createHash("sha256")
+            .update(refreshToken)
+            .digest("hex");
+        const session = await TokenModel.findOne({
+            userId,
+            deviceId,
+            refreshTokenHash,
+            expiresAt: { $gt: new Date() }
+        });
+        if (!session) {
+            return res.status(401).json({
+                success: false,
+                message: "Refresh session is revoked or expired"
+            });
+        }
+        req.refreshSessionValidated = true;
+        req.refreshSession = session;
         const user = await userModel.findById(userId)
             .select("-password");
-        if (!user) {
+        if (!user || !user.isActive) {
             return res.status(401).json({
                 success: false,
                 message: "User not found"
@@ -175,7 +225,7 @@ const validateRefreshToken = async (req, res, next) => {
             });
         }
 
-        console.error("Refresh Token Error:", error);
+        logger.error("Refresh token validation failed", { error: error.message });
 
         return res.status(500).json({
             success: false,
@@ -186,7 +236,6 @@ const validateRefreshToken = async (req, res, next) => {
 
 const validateEmailMiddleware = (emailValidationSchema) => {
     return (req, res, next) => {
-        console.log("A");
         if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
             return res.status(400).json({
                 success: false,
@@ -299,7 +348,7 @@ const findUserByEmail = async (req, res, next) => {
         req.user = user;
         next();
     } catch (error) {
-        console.error("Find User Error:", error);
+        logger.error("User lookup failed", { error: error.message });
         return res.status(404).json({
             success: false,
             message: "user not found"
@@ -327,7 +376,7 @@ const findUserById = async (req, res, next) => {
         req.user = user;
         next();
     } catch (error) {
-        console.error("Find User Error:", error);
+        logger.error("User lookup failed", { error: error.message });
         return res.status(500).json({
             success: false,
             message: "Failed to find user"
@@ -362,6 +411,23 @@ const findresetRequest = async (req, res, next) => {
                 message: "OTP has expired"
             });
         };
+        if (otpRecord.deliveryStatus &&
+            otpRecord.deliveryStatus !== "DELIVERED") {
+            return res.status(400).json({
+                success: false,
+                message: "OTP delivery could not be confirmed"
+            });
+        }
+        if (
+            otpRecord.deviceToken &&
+            (!req.cookies?.deviceId ||
+                otpRecord.deviceToken !== req.cookies.deviceId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "OTP request does not belong to this device"
+            });
+        }
 
         const isGeneratePasswordRequest = req.path === "/generate-new-password";
         if (!isGeneratePasswordRequest && otpRecord.attempts >= 5) {
@@ -388,7 +454,7 @@ const findresetRequest = async (req, res, next) => {
         req.userId = otpRecord.userId;
         next();
     } catch (error) {
-        console.error("Find OTP Error:", error);
+        logger.error("OTP request lookup failed", { error: error.message });
         return res.status(500).json({
             success: false,
             message: "Internal server error"

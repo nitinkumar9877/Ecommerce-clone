@@ -1,5 +1,6 @@
 const { uploadImageToImageKit, deleteImageFromImageKit } = require("../../utils/imagekit.utils");
 const BannerModel = require("../../model/banner.model");
+const logger = require("../../utils/logger.js");
 
 const bannerImageUpload = async (file) => {
     if (!file) {
@@ -33,7 +34,7 @@ const createBannerService = async (data, file) => {
             try {
                 await bannerImageDelete(uploadedImage.fileId);
             } catch (cleanupError) {
-                console.error("Failed to clean up uploaded banner image:", cleanupError);
+                logger.error("Banner image cleanup failed", { error: cleanupError.message });
             }
         }
         throw error;

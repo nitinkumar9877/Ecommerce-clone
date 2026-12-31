@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FiAlertCircle, FiCheck, FiCreditCard, FiTruck } from 'react-icons/fi';
 import { customerAPIs } from '@/services/customer.services';
+import { getApiErrorMessage } from '@/utils/api-error.utils';
 import styles from './orders.module.scss';
 
 const initialAddress = {
@@ -18,7 +19,7 @@ const initialAddress = {
 const pendingStripeCartKey = 'shopsphere-pending-stripe-cart';
 
 function getErrorMessage(error) {
-    return error.response?.data?.message || error.message || 'We could not place your order. Please try again.';
+    return getApiErrorMessage(error, 'We could not place your order. Please try again.');
 }
 
 export default function CustomerCheckout({ id, cartItems, user, onOrderPlaced }) {
@@ -30,6 +31,7 @@ export default function CustomerCheckout({ id, cartItems, user, onOrderPlaced })
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState('cod');
+    const submitLock = useRef(false);
 
     const updateAddress = (event) => {
         setAddress((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -38,6 +40,8 @@ export default function CustomerCheckout({ id, cartItems, user, onOrderPlaced })
 
     const submitOrder = async (event) => {
         event.preventDefault();
+        if (submitLock.current) return;
+        submitLock.current = true;
         setError('');
         setSubmitting(true);
 
@@ -85,6 +89,7 @@ export default function CustomerCheckout({ id, cartItems, user, onOrderPlaced })
             onOrderPlaced(order);
         } catch (requestError) {
             setError(getErrorMessage(requestError));
+            submitLock.current = false;
             setSubmitting(false);
         }
     };

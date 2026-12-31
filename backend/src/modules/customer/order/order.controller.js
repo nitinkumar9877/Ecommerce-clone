@@ -10,31 +10,59 @@ const {
 } = require('./order.services.js');
 
 const { refundService } = require("./payment/refund.services.js")
+const {
+    beginIdempotentRequest,
+    completeIdempotentRequest,
+    failIdempotentRequest,
+    reconcileIdempotentRequest
+} = require("../../../utils/idempotency.utils.js");
+const logger = require("../../../utils/logger.js");
 
 const createCodOrder = async (req, res) => {
     try {
         const orderData = req.data;
         const customerId = req.user.id;
+        const idempotency = await beginIdempotentRequest({
+            req,
+            customerId,
+            operation: "create-cod-order",
+            payload: orderData
+        });
+        if (idempotency.duplicate) {
+            return res.status(200).json({
+                ...idempotency.response,
+                duplicate: true
+            });
+        }
+        req.idempotencyRecord = idempotency.record;
         const result = await createOrderService(
             PAYMENT_METHODS.COD,
             orderData,
             customerId
         );
         const hasAcceptedOrders = result.eligibleOrders.length > 0;
-        return res.status(hasAcceptedOrders ? 201 : 422).json({
+        const response = {
             success: hasAcceptedOrders,
             message: hasAcceptedOrders
                 ? "Eligible products have been ordered successfully"
                 : "No products were eligible for ordering",
             ...result,
             order: hasAcceptedOrders ? result.eligibleOrders[0] : null
-        });
+        };
+        await completeIdempotentRequest(idempotency.record, response);
+        return res.status(hasAcceptedOrders ? 201 : 422).json(response);
     } catch (error) {
-        console.error("Create COD order error:", error);
-        return res.status(500).json({
+        if (req.idempotencyRecord) {
+            await failIdempotentRequest(req.idempotencyRecord);
+        }
+        logger.error("COD order creation failed", { error: error.message });
+        const statusCode = error.statusCode || 500;
+        return res.status(statusCode).json({
             success: false,
-            message: "Error creating orders",
-            error: error.message
+            message: statusCode === 500
+                ? "Error creating orders"
+                : error.message,
+            ...(error.code && { code: error.code })
         });
     }
 };

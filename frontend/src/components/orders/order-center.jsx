@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import { FiArrowRight, FiPackage, FiRefreshCw } from 'react-icons/fi';
 import { customerAPIs } from '@/services/customer.services';
@@ -90,7 +91,7 @@ function OrderCard({ order, role, sellerId, busy, onCancel, onSellerAction }) {
             <div className={styles.orderProducts}>
                 <span className={styles.orderProductImage}>
                     {products[0] && getProductImage(products[0])
-                        ? <img src={getProductImage(products[0])} alt={products[0].productName || products[0].product?.productName || 'Product'} loading="lazy" />
+                        ? <Image src={getProductImage(products[0])} alt={products[0].productName || products[0].product?.productName || 'Product'} width={72} height={72} sizes="72px" unoptimized />
                         : <FiPackage aria-hidden="true" />}
                 </span>
                 <div>

@@ -23,7 +23,11 @@ const updateSellerOrderStatusService = async (orderId, sellerId, currentStatus, 
         {
             _id: orderId,
             seller: sellerId,
-            orderStatus: currentStatus
+            orderStatus: currentStatus,
+            $or: [
+                { paymentMethod: "COD" },
+                { paymentStatus: "paid" }
+            ]
         },
         { $set: { orderStatus: nextStatus, ...extraUpdates } },
         { new: true, runValidators: true }

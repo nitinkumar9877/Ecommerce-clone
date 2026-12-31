@@ -26,9 +26,6 @@ const uploadBannerImage = (req, res, next) => {
 };
 
 const bannerValidationMiddleware = (req, res, next) => {
-    console.log("Request Content-Type:", req.headers["content-type"]);
-    console.log("Request Body:", req.body);
-    console.log("Request File:", req.file);
     const result = bannerValidationSchema.safeParse(req.body);
     if (!result.success) {
         return res.status(400).json({

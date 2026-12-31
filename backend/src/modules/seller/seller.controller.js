@@ -105,9 +105,9 @@ const isactiveProducts = async (req, res) => {
             response
         })
     } catch (error) {
-        return res.status(500).json({
+        return res.status(error.statusCode || 500).json({
             success: false,
-            message: "Internal server error",
+            message: error.statusCode ? error.message : "Internal server error",
             error: error.message
         })
     }

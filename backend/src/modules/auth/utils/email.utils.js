@@ -10,6 +10,9 @@ const transporter = nodemailer.createTransport({
         user: configData.EMAIL_USER,
         pass: configData.EMAIL_PASSWORD,
     },
+    connectionTimeout: 10 * 1000,
+    greetingTimeout: 10 * 1000,
+    socketTimeout: 15 * 1000,
 });
 
 const sendOtpEmail = async ({
@@ -29,7 +32,6 @@ const sendOtpEmail = async ({
             expiryMinutes,
         }
     );
-    console.log("Sending OTP email to:", to);
     return await transporter.sendMail({
         from: configData.EMAIL_FROM,
         to,

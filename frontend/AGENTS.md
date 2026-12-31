@@ -1,5 +1,25 @@
 # Frontend Agent Guide
 
+## Verified implementation status
+
+This section reflects the source code currently in `frontend/`. It supersedes older notes below
+where they conflict.
+
+- Product detail, wishlist, cart, checkout, order history, and seller storefront routes are
+  implemented and use backend APIs.
+- Authentication uses an in-memory access token and an HTTP-only refresh cookie. Session
+  restoration, logout cleanup, role gating, and Axios refresh behavior are centralized.
+- Cart data is persisted per customer in browser localStorage. Product price and stock are
+  synchronized from the public product endpoint when the cart restores. Browser-local prices
+  remain presentation-only; the backend remains authoritative for checkout totals.
+- Wishlist and cart state are customer-specific. The checkout uses product IDs, quantities,
+  and the delivery address sent to backend endpoints.
+- Seller management is limited to active products for the current seller because no private
+  endpoint lists inactive/pending/rejected products. The frontend does not fabricate those
+  states.
+- Vitest is installed with the `npm run test` script. Run `npm run lint`, `npm run test`, and
+  `npm run build` from `frontend/` for verification.
+
 ## Seller implementation log
 
 The seller dashboard task must preserve real backend behavior and must not use fabricated

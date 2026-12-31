@@ -1,4 +1,5 @@
 const userModel = require("../model/user.model.js");
+const logger = require("../utils/logger.js");
 
 const checkWishlistProductEligibility = async (req, res, next) => {
     try {
@@ -25,7 +26,7 @@ const checkWishlistProductEligibility = async (req, res, next) => {
 
         next();
     } catch (error) {
-        console.error("Wishlist product eligibility check failed:", error);
+        logger.error("Wishlist eligibility check failed", { error: error.message });
         return res.status(500).json({
             success: false,
             message: "Unable to verify product eligibility."

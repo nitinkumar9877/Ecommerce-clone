@@ -1,6 +1,6 @@
 const { Router } = require("express");
 const orderRoutes = require("./orders/order.routes.js");
-const { isownerOrAdmin } = require("../../middleware/role.middleware.js");
+const { isownerOrAdmin, requireSeller } = require("../../middleware/role.middleware.js");
 const { validateAccessToken, findUserById } = require("../../middleware/auth.middleware.js");
 const { getSellerById,
     getApprovedSeller,
@@ -11,7 +11,7 @@ const { getSellerById,
 
 const sellerRouter = Router();
 
-sellerRouter.patch("/product/toggle-activation/:id", validateAccessToken, isactiveProducts);
+sellerRouter.patch("/product/toggle-activation/:id", validateAccessToken, requireSeller, isactiveProducts);
 sellerRouter.get("/products", validateAccessToken, isownerOrAdmin, getAllProducts);
 sellerRouter.use("/order", orderRoutes);
 sellerRouter.get("/active-products/:userId", findUserById, getActiveProducts);

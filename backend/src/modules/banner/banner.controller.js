@@ -1,5 +1,6 @@
 const { createBannerService, getbanners, updateBannerService, updateImage, deleteBannerService } = require("./banner.services");
 const mongoose = require("mongoose");
+const logger = require("../../utils/logger.js");
 
 const createBanner = async (req, res) => {
     try {
@@ -16,7 +17,7 @@ const createBanner = async (req, res) => {
             data: banner,
         });
     } catch (error) {
-        console.error("Error creating banner:", error);
+        logger.error("Banner creation failed", { error: error.message });
         return res.status(error.statusCode || 500).json({
             success: false,
             message: error.message || "Internal server error",
@@ -82,7 +83,7 @@ const updateBannerContent = async (req, res) => {
             data: banner,
         });
     } catch (error) {
-        console.error("Error updating banner:", error);
+        logger.error("Banner update failed", { error: error.message });
         return res.status(500).json({
             success: false,
             message: "Internal server error",

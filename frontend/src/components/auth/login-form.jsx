@@ -4,6 +4,7 @@ import { useState } from 'react'
 import styles from '../styles/register-form.module.scss'
 import { FiMail, FiLock, FiEye, FiEyeOff, FiCheck, FiAlertCircle, FiArrowRight } from 'react-icons/fi'
 import Link from 'next/link';
+import { getApiErrorMessage } from '@/utils/api-error.utils';
 const initialData = { email: '', password: '' }
 
 const validateField = (name, value) => {
@@ -62,12 +63,7 @@ export default function LoginForm({ onLogin }) {
             setFormData(initialData)
             setTouched({})
         } catch (error) {
-            const data = error.response?.data
-            setServerError(
-                (typeof data === 'string' ? data : data?.error || data?.message) ||
-                error.message ||
-                'Something went wrong. Please try again.'
-            )
+            setServerError(getApiErrorMessage(error))
         } finally {
             setIsSubmitting(false)
         }

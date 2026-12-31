@@ -47,7 +47,6 @@ const getProducts = async (productsIdArray) => {
         if (!Array.isArray(productsIdArray) || productsIdArray.length === 0) {
             return [];
         }
-        console.log("1");
         const productIds = productsIdArray
             .map((item) => {
                 if (item && typeof item === "object") {
@@ -59,21 +58,17 @@ const getProducts = async (productsIdArray) => {
                 return item;
             })
             .filter(Boolean);
-        console.log("2");
         if (productIds.length === 0) {
             return [];
         }
-        console.log("3");
         const products = await ProductModel.find({
             _id: { $in: productIds },
             isActive: true
         });
-        console.log("4");
 
         if (products.length === 0) {
             return [];
         }
-        console.log("5");
 
         const sellerIds = [
             ...new Set(
@@ -83,12 +78,10 @@ const getProducts = async (productsIdArray) => {
                     .map((sellerId) => sellerId.toString())
             )
         ];
-        console.log("6");
 
         if (sellerIds.length === 0) {
             return [];
         }
-        console.log("7");
 
         const approvedSellers = await userModel.find({
             _id: { $in: sellerIds },
@@ -99,13 +92,11 @@ const getProducts = async (productsIdArray) => {
         const approvedSellerIds = new Set(
             approvedSellers.map((seller) => seller._id.toString())
         );
-        console.log("8");
 
         const data = products.filter((product) => {
             const sellerId = product.seller?._id || product.seller;
             return sellerId && approvedSellerIds.has(sellerId.toString());
         });
-        console.log("9");
         return data;
     } catch (error) {
         throw error

@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { randomUUID } = require("node:crypto");
+const crypto = require("node:crypto");
 const configData = require("../../../../config/environment.config.js");
 const stripe = require("../../../../config/stripe.config.js");
 const PaymentModel = require("../../../../model/payment.model.js");
@@ -46,10 +47,21 @@ const releaseOrders = async (orders) => {
     }
 };
 
-const paymentService = async (orderData, customerId) => {
+const preserveReconciliationState = (target, source) => {
+    if (source?.reconciliationRequired) {
+        target.reconciliationRequired = true;
+        target.reconciliationReason =
+            source.reconciliationReason || "Checkout outcome requires reconciliation";
+    }
+    return target;
+};
+
+const paymentService = async (orderData, customerId, applicationIdempotencyKey) => {
     const orderIds = orderData.eligibleOrders.map(order => order._id);
     let checkoutSession;
-    const idempotencyKey = randomUUID();
+    const idempotencyKey = applicationIdempotencyKey
+        ? `checkout-${crypto.createHash("sha256").update(applicationIdempotencyKey).digest("hex")}`
+        : randomUUID();
 
     try {
         const currency = configData.STRIPE_CURRENCY.toLowerCase();
@@ -80,18 +92,33 @@ const paymentService = async (orderData, customerId) => {
             throw new Error("Order total does not match the Stripe line item total");
         }
 
-        checkoutSession = await stripe.checkout.sessions.create({
-            line_items: lineItems,
-            mode: "payment",
-            success_url: `${configData.FRONTEND_URL}/order/success?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${configData.FRONTEND_URL}/order/cancel`,
-            metadata: {
-                customerId,
-                totalCost: String(orderData.totalCost)
+        try {
+            checkoutSession = await stripe.checkout.sessions.create({
+                line_items: lineItems,
+                mode: "payment",
+                success_url: `${configData.FRONTEND_URL}/order/success?session_id={CHECKOUT_SESSION_ID}`,
+                cancel_url: `${configData.FRONTEND_URL}/order/cancel`,
+                metadata: {
+                    customerId,
+                    totalCost: String(orderData.totalCost)
+                }
+            }, {
+                idempotencyKey
+            });
+        } catch (stripeError) {
+            const uncertainErrorNames = new Set([
+                "StripeConnectionError",
+                "StripeAPIError",
+                "StripeRateLimitError"
+            ]);
+            if (uncertainErrorNames.has(stripeError.name) ||
+                stripeError.type === "api_connection_error") {
+                stripeError.reconciliationRequired = true;
+                stripeError.reconciliationReason =
+                    "Stripe Checkout outcome is uncertain after a network or API failure";
             }
-        }, {
-            idempotencyKey
-        });
+            throw stripeError;
+        }
         const databaseSession = await mongoose.startSession();
         try {
             await databaseSession.withTransaction(async () => {
@@ -122,12 +149,22 @@ const paymentService = async (orderData, customerId) => {
                     throw new Error("Could not associate checkout with every order");
                 }
             });
+        } catch (databaseError) {
+            if (checkoutSession?.id) {
+                databaseError.reconciliationRequired = true;
+                databaseError.reconciliationReason =
+                    "Stripe Checkout may exist but its database persistence did not complete";
+            }
+            throw databaseError;
         } finally {
             await databaseSession.endSession();
         }
 
         return checkoutSession;
     } catch (error) {
+        if (error.reconciliationRequired) {
+            throw error;
+        }
         const cleanupErrors = [];
         if (checkoutSession?.id) {
             try {
@@ -142,10 +179,11 @@ const paymentService = async (orderData, customerId) => {
             cleanupErrors.push(cleanupError);
         }
         if (cleanupErrors.length > 0) {
-            throw new AggregateError(
+            const aggregateError = new AggregateError(
                 [error, ...cleanupErrors],
                 "Checkout failed and cleanup was incomplete"
             );
+            throw preserveReconciliationState(aggregateError, error);
         }
         throw error;
     }
@@ -159,9 +197,6 @@ const handleStripeWebhookService = async (event) => {
             ? checkoutSession.payment_intent
             : checkoutSession.payment_intent?.id;
 
-    console.log("----------------------------------------------------------------------------------------")
-    console.log("Payment intent id : ",paymentIntentId);
-    console.log("----------------------------------------------------------------------------------------")
     const isSuccessfulPayment = [
         "checkout.session.completed",
         "checkout.session.async_payment_succeeded"
@@ -284,5 +319,6 @@ const handleStripeWebhookService = async (event) => {
 
 module.exports = {
     paymentService,
-    handleStripeWebhookService
+    handleStripeWebhookService,
+    preserveReconciliationState
 }

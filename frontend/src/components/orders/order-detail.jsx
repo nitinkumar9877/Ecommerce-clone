@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import { FiAlertCircle, FiArrowLeft, FiCheckCircle, FiClock, FiMapPin, FiPackage, FiRefreshCw, FiShield, FiTruck } from 'react-icons/fi';
 import { customerAPIs } from '@/services/customer.services';
@@ -355,7 +356,7 @@ export default function OrderDetail({ orderId, role }) {
                                         <div className={styles.lineItem} key={`${item.product?._id || item.product || name}-${index}`}>
                                             <span className={styles.detailProductImage}>
                                                 {imageUrl
-                                                    ? <img src={imageUrl} alt={name} loading="lazy" />
+                                                    ? <Image src={imageUrl} alt={name} width={72} height={72} sizes="72px" unoptimized />
                                                     : <FiPackage aria-hidden="true" />}
                                             </span>
                                             <div className={styles.lineDescription}><strong>{name}</strong><small>{quantity} × {formatMoney(price)}</small></div>
