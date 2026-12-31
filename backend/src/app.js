@@ -65,6 +65,7 @@ app.use(cors({
         "Content-Type",
         "Authorization",
         "X-Idempotency-Key",
+        "Idempotency-Key",
         "X-Request-ID"
     ],
     methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],

@@ -34,6 +34,14 @@ test("idempotency requests require a valid client key", () => {
     assert.equal(getRequestKey(req), "checkout-123");
 });
 
+test("idempotency accepts the standard Idempotency-Key header", () => {
+    const req = {
+        get: name => name === "idempotency-key" ? "checkout-standard" : undefined,
+        body: {}
+    };
+    assert.equal(getRequestKey(req), "checkout-standard");
+});
+
 test("idempotency key validation rejects unsafe characters", () => {
     const req = {
         get: () => "unsafe key",

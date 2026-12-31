@@ -11,12 +11,19 @@ test("checkout preflight allows X-Idempotency-Key", async () => {
         .options("/api/customer/order/stripe-webhook/checkOut")
         .set("Origin", "http://localhost:3001")
         .set("Access-Control-Request-Method", "POST")
-        .set("Access-Control-Request-Headers", "content-type,x-idempotency-key");
+        .set(
+            "Access-Control-Request-Headers",
+            "content-type,x-idempotency-key,idempotency-key"
+        );
 
     assert.equal(response.status, 204);
     assert.match(
         response.headers["access-control-allow-headers"],
         /X-Idempotency-Key/i
+    );
+    assert.match(
+        response.headers["access-control-allow-headers"],
+        /Idempotency-Key/i
     );
 });
 

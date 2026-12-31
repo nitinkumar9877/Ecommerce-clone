@@ -8,7 +8,8 @@ const createFingerprint = (value) => crypto
     .digest("hex");
 
 const getRequestKey = (req) => {
-    const headerKey = req.get("x-idempotency-key");
+    const headerKey = req.get("x-idempotency-key") ||
+        req.get("idempotency-key");
     const bodyKey = req.body?.idempotencyKey;
     const requestKey = headerKey || bodyKey;
     if (typeof requestKey !== "string" ||
