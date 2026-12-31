@@ -49,6 +49,14 @@ export const sellerAPIs = {
         const response = await api.patch(`/seller/order/complete-processing-step/${orderId}`);
         return response.data;
     },
+    updateOrderStatus: async (orderId, status) => {
+        const response = await api.patch(`/seller/order/${orderId}/status`, { status });
+        return response.data;
+    },
+    collectCodPayment: async (orderId) => {
+        const response = await api.patch(`/seller/order/${orderId}/collect-cod-payment`);
+        return response.data;
+    },
     getAllReturnedOrders: async () => {
         const response = await api.get('/seller/order/returned');
         return response.data;

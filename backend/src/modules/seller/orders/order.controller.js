@@ -1,15 +1,20 @@
 const {
     getAllOrdersService,
     updateSellerOrderStatusService,
-    getOrderByIdService
+    getOrderByIdService,
+    collectCodPaymentService,
+    transitionSellerOrderStatusService
 } = require("./order.services.js");
+const logger = require("../../../utils/logger.js");
 
 const respondWithOrderError = (res, error, message) => {
     const statusCode = error.statusCode || 500;
+    if (statusCode === 500) {
+        logger.error(message, { error: error.message });
+    }
     return res.status(statusCode).json({
         success: false,
-        message: statusCode === 500 ? message : error.message,
-        ...(statusCode === 500 && { error: error.message })
+        message: statusCode === 500 ? message : error.message
     });
 };
 
@@ -23,11 +28,7 @@ const getSellerOrders = async (req, res) => {
             data: orders
         });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Error fetching seller orders",
-            error: error.message
-        });
+        return respondWithOrderError(res, error, "Error fetching seller orders");
     }
 };
 
@@ -42,11 +43,7 @@ const getCancelledOrders = async (req, res) => {
             data: cancelledOrders
         });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Error fetching seller cancelled orders",
-            error: error.message
-        });
+        return respondWithOrderError(res, error, "Error fetching seller cancelled orders");
     }
 };
 
@@ -91,11 +88,7 @@ const getAllCompletedOrders = async (req, res) => {
             data: completedOrders
         });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Error fetching seller completed orders",
-            error: error.message
-        });
+        return respondWithOrderError(res, error, "Error fetching seller completed orders");
     }
 };
 
@@ -110,11 +103,7 @@ const getAllPendingConfirmationOrders = async (req, res) => {
             data: PendingConfirmationOrders
         });
     } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Error fetching seller pending confirmation orders",
-            error: error.message
-        });
+        return respondWithOrderError(res, error, "Error fetching seller pending confirmation orders");
     }
 }
 
@@ -132,6 +121,36 @@ const completeProcessing = async (req, res) => {
         respondWithOrderError(res, error, "Error completing order processing");
     }
 }
+
+const transitionOrderStatus = async (req, res) => {
+    try {
+        const order = await transitionSellerOrderStatusService(
+            req.params.orderID,
+            req.user._id,
+            req.body?.status
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Order status updated successfully",
+            data: order
+        });
+    } catch (error) {
+        return respondWithOrderError(res, error, "Error updating order status");
+    }
+};
+
+const collectCodPayment = async (req, res) => {
+    try {
+        const order = await collectCodPaymentService(req.params.orderID, req.user._id);
+        return res.status(200).json({
+            success: true,
+            message: "COD payment collected successfully",
+            data: order
+        });
+    } catch (error) {
+        return respondWithOrderError(res, error, "Error collecting COD payment");
+    }
+};
 
 const getCompletedDeliveries = async (req, res) => {
     try {
@@ -159,11 +178,7 @@ const getAllReturnedOrders = async (req, res) => {
             data: returnedOrders
         });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Error fetching seller returned orders",
-            error: error.message
-        });
+        return respondWithOrderError(res, error, "Error fetching seller returned orders");
     }
 };
 
@@ -176,5 +191,7 @@ module.exports = {
     getAllPendingConfirmationOrders,
     completeProcessing,
     getCompletedDeliveries,
-    getAllReturnedOrders
+    getAllReturnedOrders,
+    transitionOrderStatus,
+    collectCodPayment
 };

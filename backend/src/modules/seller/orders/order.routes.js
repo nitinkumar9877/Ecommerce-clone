@@ -10,7 +10,9 @@ const {
     getAllPendingConfirmationOrders,
     completeProcessing,
     getCompletedDeliveries,
-    getAllReturnedOrders
+    getAllReturnedOrders,
+    transitionOrderStatus,
+    collectCodPayment
 } = require("./order.controller.js");
 
 const orderRoutes = Router();
@@ -22,6 +24,8 @@ orderRoutes.get("/pending-confirmation", validateAccessToken, requireSeller, get
 orderRoutes.get("/get-complete-delivery", validateAccessToken, requireSeller, getCompletedDeliveries);
 orderRoutes.patch("/confirmed/:orderID", validateAccessToken, requireSeller, confirmOrder);
 orderRoutes.patch("/complete-processing-step/:orderID", validateAccessToken, requireSeller, completeProcessing);
+orderRoutes.patch("/:orderID/status", validateAccessToken, requireSeller, transitionOrderStatus);
+orderRoutes.patch("/:orderID/collect-cod-payment", validateAccessToken, requireSeller, collectCodPayment);
 orderRoutes.get("/returned", validateAccessToken, requireSeller, getAllReturnedOrders);
 orderRoutes.get("/:orderID", validateAccessToken, requireSeller, getOrderById);
 

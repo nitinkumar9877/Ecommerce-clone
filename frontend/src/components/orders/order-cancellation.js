@@ -22,10 +22,11 @@ export function canCancelCustomerOrder(order) {
     }
 
     if (paymentMethod === 'STRIPE') {
+        const refundStatus = String(order.refundStatus || 'NONE').toUpperCase();
         return paymentStatus === 'paid'
             && Boolean(order.paymentIntentId)
             && inventoryStatus === 'COMMITTED'
-            && String(order.refundStatus || '').toUpperCase() === 'NONE';
+            && !['REQUESTED', 'PENDING'].includes(refundStatus);
     }
 
     return false;

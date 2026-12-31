@@ -77,10 +77,10 @@ const getCustomerOrders = async (req, res) => {
             orders
         });
     } catch (error) {
+        logger.error("Customer order retrieval failed", { error: error.message });
         return res.status(500).json({
             success: false,
-            message: "Error fetching orders",
-            error: error.message
+            message: "Error fetching orders"
         });
     }
 };
@@ -100,7 +100,6 @@ const getCustomerOrderByOrderId = async (req, res) => {
         return res.status(statusCode).json({
             success: false,
             message: statusCode === 500 ? "Error fetching order" : error.message,
-            ...(statusCode === 500 && { error: error.message })
         });
     }
 };
@@ -110,19 +109,22 @@ const cancelOrder = async (req, res) => {
         const customer = req.user;
         const order = req.order;
         let cancelledOrder = null;
+        let refundResult = null;
         if (order.paymentMethod === "COD") {
             cancelledOrder = await cancelOrderService(order);
         } else if (order.paymentMethod === "stripe") {
-            cancelledOrder = await refundService(customer, order);
+            refundResult = await refundService(customer, order, { cancelOrder: true });
+            cancelledOrder = refundResult.order;
         } else {
             const error = new Error("Order payment method cannot be cancelled");
             error.statusCode = 409;
             throw error;
         }
-        return res.status(200).json({
+        return res.status(refundResult?.pending ? 202 : 200).json({
             success: true,
-            message: "Order cancelled successfully",
-            cancelledOrder
+            message: refundResult?.message || "Order cancelled successfully",
+            cancelledOrder,
+            ...(refundResult && { refund: refundResult.refund })
         });
     } catch (error) {
         const statusCode = error.statusCode || 500;
@@ -144,10 +146,10 @@ const allCancelOrders = async (req, res) => {
             orders
         });
     } catch (error) {
+        logger.error("Cancelled order retrieval failed", { error: error.message });
         return res.status(500).json({
             success: false,
-            message: "Error fetching cancelled orders",
-            error: error.message
+            message: "Error fetching cancelled orders"
         });
     }
 };
@@ -165,10 +167,10 @@ const allCompletedOrders = async (req, res) => {
             orders
         });
     } catch (error) {
+        logger.error("Completed order retrieval failed", { error: error.message });
         return res.status(500).json({
             success: false,
-            message: "Error fetching completed orders",
-            error: error.message
+            message: "Error fetching completed orders"
         });
     }
 };

@@ -25,6 +25,11 @@ const paymentSchema = new mongoose.Schema({
         sparse: true
     },
 
+    checkoutParameters: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null
+    },
+
     paymentIntentId: {
         type: String,
         unique: true,

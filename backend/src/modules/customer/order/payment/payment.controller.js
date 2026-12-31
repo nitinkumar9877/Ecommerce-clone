@@ -4,6 +4,8 @@ const { paymentService, handleStripeWebhookService } = require("./payment.servic
 const stripe = require("../../../../config/stripe.config.js");
 const configData = require("../../../../config/environment.config.js");
 const logger = require("../../../../utils/logger.js");
+const PaymentModel = require("../../../../model/payment.model.js");
+const OrderModel = require("../../../../model/orders.model.js");
 const {
     beginIdempotentRequest,
     completeIdempotentRequest,
@@ -71,6 +73,44 @@ const createStripeOrder = async (req, res) => {
     }
 }
 
+const getCheckoutPaymentStatus = async (req, res) => {
+    const checkoutSessionId = req.query.session_id;
+    if (
+        typeof checkoutSessionId !== "string" ||
+        checkoutSessionId.length > 255 ||
+        !checkoutSessionId.startsWith("cs_")
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "A valid Checkout session ID is required"
+        });
+    }
+
+    const payment = await PaymentModel.findOne({
+        checkoutSessionId,
+        user: req.user.id
+    }).select("status paidAt order");
+
+    if (!payment) {
+        return res.status(404).json({
+            success: false,
+            message: "Checkout payment was not found"
+        });
+    }
+
+    const orders = await OrderModel.find({
+        _id: { $in: payment.order },
+        user: req.user.id
+    }).select("product");
+
+    return res.status(200).json({
+        success: true,
+        paymentStatus: payment.status,
+        paidAt: payment.paidAt || null,
+        purchasedProductIds: orders.map(order => String(order.product))
+    });
+};
+
 const stripeWebhook = async (req, res) => {
     const signature = req.headers["stripe-signature"];
     let event;
@@ -90,7 +130,11 @@ const stripeWebhook = async (req, res) => {
         "checkout.session.completed",
         "checkout.session.async_payment_succeeded",
         "checkout.session.expired",
-        "checkout.session.async_payment_failed"
+        "checkout.session.async_payment_failed",
+        "refund.created",
+        "refund.failed",
+        "refund.updated",
+        "charge.refunded"
     ].includes(event.type)) {
         try {
             await handleStripeWebhookService(event);
@@ -109,5 +153,6 @@ const stripeWebhook = async (req, res) => {
 
 module.exports = {
     createStripeOrder,
+    getCheckoutPaymentStatus,
     stripeWebhook,
 }

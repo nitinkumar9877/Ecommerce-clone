@@ -324,7 +324,7 @@ const releaseReservedOrders = async (orders, session) => {
                 $set: {
                     inventoryStatus: "RELEASED",
                     orderStatus: "cancelled",
-                    paymentStatus: "refunded"
+                    paymentStatus: "failed"
                 }
             },
             {
@@ -333,7 +333,7 @@ const releaseReservedOrders = async (orders, session) => {
             }
         );
         if (updatedOrder) {
-            await ProductModel.updateOne(
+            const inventoryResult = await ProductModel.updateOne(
                 { _id: order.product || order.productId },
                 {
                     $inc: {
@@ -342,6 +342,9 @@ const releaseReservedOrders = async (orders, session) => {
                 },
                 { session }
             );
+            if (inventoryResult.matchedCount !== 1) {
+                throw new Error("Could not restore reserved product inventory");
+            }
         }
     }
 };

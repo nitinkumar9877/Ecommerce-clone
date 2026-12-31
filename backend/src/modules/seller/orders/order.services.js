@@ -1,5 +1,14 @@
 const OrderModel = require("../../../model/orders.model.js");
 
+const sellerOrderTransitions = Object.freeze({
+    placed: "confirmed",
+    confirmed: "processing",
+    processing: "shipped",
+    shipped: "out_for_delivery",
+    out_for_delivery: "delivered",
+    delivered: "completed"
+});
+
 const getAllOrdersService = async (sellerId) => {
     try {
         const orders = await OrderModel.find({ seller: sellerId })
@@ -18,16 +27,25 @@ const updateSellerOrderStatusService = async (orderId, sellerId, currentStatus, 
         error.statusCode = 400;
         throw error;
     }
+    if (sellerOrderTransitions[currentStatus] !== nextStatus) {
+        const error = new Error("Invalid order status transition");
+        error.statusCode = 400;
+        throw error;
+    }
 
     const updatedOrder = await OrderModel.findOneAndUpdate(
         {
             _id: orderId,
             seller: sellerId,
             orderStatus: currentStatus,
-            $or: [
-                { paymentMethod: "COD" },
-                { paymentStatus: "paid" }
-            ]
+            ...(nextStatus === "completed"
+                ? { paymentStatus: "paid" }
+                : {
+                    $or: [
+                        { paymentMethod: "COD" },
+                        { paymentStatus: "paid" }
+                    ]
+                })
         },
         { $set: { orderStatus: nextStatus, ...extraUpdates } },
         { new: true, runValidators: true }
@@ -44,6 +62,48 @@ const updateSellerOrderStatusService = async (orderId, sellerId, currentStatus, 
         : "Order not found or does not belong to the seller");
     error.statusCode = sellerOrder ? 409 : 404;
     throw error;
+};
+
+const collectCodPaymentService = async (orderId, sellerId) => {
+    if (!/^[0-9a-fA-F]{24}$/.test(orderId)) {
+        const error = new Error("Invalid order ID");
+        error.statusCode = 400;
+        throw error;
+    }
+    const order = await OrderModel.findOneAndUpdate(
+        {
+            _id: orderId,
+            seller: sellerId,
+            paymentMethod: "COD",
+            paymentStatus: "pending",
+            orderStatus: "delivered",
+            inventoryStatus: "COMMITTED"
+        },
+        { $set: { paymentStatus: "paid", paidAt: new Date() } },
+        { new: true, runValidators: true }
+    );
+    if (order) return order;
+    const error = new Error("COD payment can only be collected for a delivered unpaid order");
+    error.statusCode = 409;
+    throw error;
+};
+
+const transitionSellerOrderStatusService = async (orderId, sellerId, nextStatus) => {
+    const currentStatus = Object.keys(sellerOrderTransitions).find(
+        status => sellerOrderTransitions[status] === nextStatus
+    );
+    if (!currentStatus) {
+        const error = new Error("Invalid order status transition");
+        error.statusCode = 400;
+        throw error;
+    }
+    return updateSellerOrderStatusService(
+        orderId,
+        sellerId,
+        currentStatus,
+        nextStatus,
+        nextStatus === "delivered" ? { deliveredAt: new Date() } : {}
+    );
 };
 
 const getOrderByIdService = async (orderId, sellerId) => {
@@ -74,5 +134,7 @@ const getOrderByIdService = async (orderId, sellerId) => {
 module.exports = {
     getAllOrdersService,
     updateSellerOrderStatusService,
-    getOrderByIdService
+    getOrderByIdService,
+    collectCodPaymentService,
+    transitionSellerOrderStatusService
 };

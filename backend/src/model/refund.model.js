@@ -54,10 +54,20 @@ const refundSchema = new mongoose.Schema({
 
     reason: String,
 
+    cancelOrder: {
+        type: Boolean,
+        default: false
+    },
+
     idempotencyKey: {
         type: String,
         required: true,
         unique: true
+    },
+
+    reconciliationReason: {
+        type: String,
+        default: null
     },
 
     failureReason: {
@@ -71,6 +81,9 @@ const refundSchema = new mongoose.Schema({
     }
 
 }, { timestamps: true });
+
+refundSchema.index({ order: 1, status: 1 });
+refundSchema.index({ payment: 1, status: 1 });
 
 const RefundModel = mongoose.model("Refund", refundSchema);
 module.exports = RefundModel;

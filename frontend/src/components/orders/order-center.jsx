@@ -70,11 +70,32 @@ function getStatusClass(status) {
     return styles[`${safeStatus}Status`] || styles.placedStatus;
 }
 
+const nextSellerStatus = {
+    placed: 'confirmed',
+    confirmed: 'processing',
+    processing: 'shipped',
+    shipped: 'out_for_delivery',
+    out_for_delivery: 'delivered',
+    delivered: 'completed',
+};
+
+function getSellerAction(order) {
+    if (
+        order.orderStatus === 'delivered' &&
+        String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+        String(order.paymentStatus || '').toLowerCase() !== 'paid'
+    ) {
+        return 'collect_cod_payment';
+    }
+    return nextSellerStatus[order.orderStatus] || null;
+}
+
 function OrderCard({ order, role, sellerId, busy, onCancel, onSellerAction }) {
     const products = getOrderProducts(order, role, sellerId);
     const basePath = role === 'seller' ? '/me-seller/orders' : '/customer/orders';
     const orderId = order._id || order.id;
     const itemCount = products.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+    const sellerAction = role === 'seller' ? getSellerAction(order) : null;
 
     return (
         <article className={styles.orderCard}>
@@ -106,9 +127,11 @@ function OrderCard({ order, role, sellerId, busy, onCancel, onSellerAction }) {
                     {role === 'customer' && canCancelCustomerOrder(order) && (
                         <HoldToCancel onCancel={() => onCancel(orderId)} disabled={busy} />
                     )}
-                    {role === 'seller' && ['placed', 'confirmed'].includes(order.orderStatus) && (
-                        <button className={styles.confirmButton} type="button" disabled={busy} onClick={() => onSellerAction(orderId, order.orderStatus)}>
-                            {busy ? 'Updating…' : order.orderStatus === 'placed' ? 'Confirm order' : 'Start processing'}
+                    {sellerAction && (
+                        <button className={styles.confirmButton} type="button" disabled={busy} onClick={() => onSellerAction(orderId, order)}>
+                            {busy ? 'Updating…' : sellerAction === 'collect_cod_payment'
+                                ? 'Collect COD payment'
+                                : `Move to ${sellerAction.replaceAll('_', ' ')}`}
                         </button>
                     )}
                     <Link className={styles.viewLink} href={`${basePath}/${orderId}`}>
@@ -192,9 +215,11 @@ export default function OrderCenter({ role }) {
             if (!result?.success) {
                 throw new Error(result?.message || 'The order could not be cancelled.');
             }
-            const refundStatus = String(result.cancelledOrder?.refund?.status || '').toUpperCase();
+            const refundStatus = String(result.refund?.status || '').toUpperCase();
             setMessage(refundStatus === 'PENDING'
-                ? 'Cancellation accepted. Your refund is being processed.'
+                ? 'Cancellation request accepted. Your refund is being processed.'
+                : refundStatus === 'REQUESTED'
+                    ? 'Cancellation request accepted. Your refund outcome is being confirmed.'
                 : refundStatus === 'SUCCEEDED'
                     ? 'Order cancelled and refunded successfully.'
                     : 'Order cancelled. You can find it in your cancelled orders.');
@@ -206,17 +231,24 @@ export default function OrderCenter({ role }) {
         }
     };
 
-    const updateSellerOrder = async (orderId, status) => {
+    const updateSellerOrder = async (orderId, order) => {
         setBusyOrderId(orderId);
         setError('');
         setMessage('');
         try {
-            if (status === 'placed') {
+            const action = getSellerAction(order);
+            if (action === 'collect_cod_payment') {
+                await sellerAPIs.collectCodPayment(orderId);
+                setMessage('COD payment collected.');
+            } else if (order.orderStatus === 'placed') {
                 await sellerAPIs.confirmOrder(orderId);
                 setMessage('Order confirmed successfully.');
-            } else if (status === 'confirmed') {
+            } else if (order.orderStatus === 'confirmed') {
                 await sellerAPIs.completeProcessing(orderId);
                 setMessage('Order moved to processing.');
+            } else if (action) {
+                await sellerAPIs.updateOrderStatus(orderId, action);
+                setMessage(`Order moved to ${action.replaceAll('_', ' ')}.`);
             }
             await loadOrders();
         } catch (requestError) {

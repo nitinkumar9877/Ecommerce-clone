@@ -7,18 +7,8 @@ const PaymentModel = require("../../../../model/payment.model.js");
 const OrderModel = require("../../../../model/orders.model.js");
 const StripeWebhookEventModel = require("../../../../model/stripe-webhook-event.model.js");
 const { releaseReservedOrders } = require("../order.services.js");
-
-const toMinorUnits = (amount, currency) => {
-    const fractionDigits = new Intl.NumberFormat("en", {
-        style: "currency",
-        currency: currency.toUpperCase()
-    }).resolvedOptions().maximumFractionDigits;
-    const minorUnits = Math.round((amount + Number.EPSILON) * (10 ** fractionDigits));
-    if (!Number.isSafeInteger(minorUnits)) {
-        throw new Error("Payment amount is outside the supported range");
-    }
-    return minorUnits;
-};
+const { toMinorUnits } = require("../../../../utils/currency.utils.js");
+const { handleStripeRefundWebhookService } = require("./refund.services.js");
 
 const markWebhookEventProcessed = async (event, existingEvent, session) => {
     if (existingEvent) {
@@ -62,6 +52,7 @@ const paymentService = async (orderData, customerId, applicationIdempotencyKey) 
     const idempotencyKey = applicationIdempotencyKey
         ? `checkout-${crypto.createHash("sha256").update(applicationIdempotencyKey).digest("hex")}`
         : randomUUID();
+    let paymentRecord;
 
     try {
         const currency = configData.STRIPE_CURRENCY.toLowerCase();
@@ -92,19 +83,87 @@ const paymentService = async (orderData, customerId, applicationIdempotencyKey) 
             throw new Error("Order total does not match the Stripe line item total");
         }
 
-        try {
-            checkoutSession = await stripe.checkout.sessions.create({
-                line_items: lineItems,
-                mode: "payment",
-                success_url: `${configData.FRONTEND_URL}/order/success?session_id={CHECKOUT_SESSION_ID}`,
-                cancel_url: `${configData.FRONTEND_URL}/order/cancel`,
-                metadata: {
-                    customerId,
-                    totalCost: String(orderData.totalCost)
+        const existingPayment = await PaymentModel.findOne({ idempotencyKey });
+        if (existingPayment) {
+            paymentRecord = existingPayment;
+            if (
+                ["PENDING", "SUCCEEDED"].includes(existingPayment.status) &&
+                existingPayment.checkoutSessionId
+            ) {
+                try {
+                    return await stripe.checkout.sessions.retrieve(existingPayment.checkoutSessionId);
+                } catch (error) {
+                    error.reconciliationRequired = true;
+                    error.reconciliationReason = "Existing Stripe Checkout session could not be retrieved";
+                    throw error;
                 }
-            }, {
-                idempotencyKey
+            }
+            if (!["FAILED", "CREATED"].includes(existingPayment.status)) {
+                const conflict = new Error("Payment attempt is already in progress or completed");
+                conflict.statusCode = 409;
+                conflict.reconciliationRequired = true;
+                conflict.reconciliationReason =
+                    "Payment attempt has no retrievable Checkout session; reconcile before releasing inventory";
+                throw conflict;
+            }
+        }
+
+        const paymentId = existingPayment?._id || new mongoose.Types.ObjectId();
+        const checkoutParameters = {
+            line_items: lineItems,
+            mode: "payment",
+            success_url: `${configData.FRONTEND_URL}/order/success?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${configData.FRONTEND_URL}/order/cancel`,
+            metadata: {
+                customerId: String(customerId),
+                totalCost: String(orderData.totalCost),
+                paymentId: paymentId.toString()
+            }
+        };
+        if (existingPayment) {
+            paymentRecord = await PaymentModel.findOneAndUpdate(
+                { _id: paymentId, status: { $in: ["FAILED", "CREATED"] } },
+                {
+                    $set: {
+                        order: orderIds,
+                        user: customerId,
+                        amount: orderData.totalCost,
+                        currency,
+                        status: "CREATED",
+                        failureReason: null,
+                        checkoutParameters
+                    },
+                    $unset: {
+                        checkoutSessionId: 1,
+                        paymentIntentId: 1
+                    },
+                    $inc: { attemptNumber: 1 }
+                },
+                { new: true, runValidators: true }
+            );
+            if (!paymentRecord) {
+                const conflict = new Error("Payment attempt changed while being retried");
+                conflict.statusCode = 409;
+                throw conflict;
+            }
+        } else {
+            paymentRecord = await PaymentModel.create({
+                _id: paymentId,
+                order: orderIds,
+                user: customerId,
+                amount: orderData.totalCost,
+                currency,
+                idempotencyKey,
+                checkoutParameters,
+                status: "CREATED"
             });
+        }
+
+        try {
+            checkoutSession = await stripe.checkout.sessions.create(
+                checkoutParameters,
+                { idempotencyKey }
+            );
         } catch (stripeError) {
             const uncertainErrorNames = new Set([
                 "StripeConnectionError",
@@ -116,22 +175,32 @@ const paymentService = async (orderData, customerId, applicationIdempotencyKey) 
                 stripeError.reconciliationRequired = true;
                 stripeError.reconciliationReason =
                     "Stripe Checkout outcome is uncertain after a network or API failure";
+                await PaymentModel.updateOne(
+                    { _id: paymentRecord._id, status: "CREATED" },
+                    { $set: { failureReason: stripeError.reconciliationReason } }
+                );
+            } else {
+                await PaymentModel.updateOne(
+                    { _id: paymentRecord._id, status: "CREATED" },
+                    { $set: { status: "FAILED", failureReason: "Stripe rejected Checkout creation" } }
+                );
             }
             throw stripeError;
         }
         const databaseSession = await mongoose.startSession();
         try {
             await databaseSession.withTransaction(async () => {
-                const payment = new PaymentModel({
-                    order: orderIds,
-                    user: customerId,
-                    amount: orderData.totalCost,
-                    currency: configData.STRIPE_CURRENCY,
-                    checkoutSessionId: checkoutSession.id,
-                    idempotencyKey,
-                    status: "PENDING"
-                });
-                await payment.save({ session: databaseSession });
+                const currentPayment = await PaymentModel.findById(paymentRecord._id)
+                    .session(databaseSession);
+                if (!currentPayment) {
+                    throw new Error("Payment attempt disappeared before Checkout association");
+                }
+                currentPayment.checkoutSessionId = checkoutSession.id;
+                currentPayment.status = currentPayment.status === "SUCCEEDED"
+                    ? "SUCCEEDED"
+                    : "PENDING";
+                currentPayment.failureReason = null;
+                await currentPayment.save({ session: databaseSession });
 
                 const updateResult = await OrderModel.updateMany(
                     {
@@ -150,11 +219,9 @@ const paymentService = async (orderData, customerId, applicationIdempotencyKey) 
                 }
             });
         } catch (databaseError) {
-            if (checkoutSession?.id) {
-                databaseError.reconciliationRequired = true;
-                databaseError.reconciliationReason =
-                    "Stripe Checkout may exist but its database persistence did not complete";
-            }
+            databaseError.reconciliationRequired = true;
+            databaseError.reconciliationReason =
+                "Stripe Checkout may exist but its database persistence did not complete";
             throw databaseError;
         } finally {
             await databaseSession.endSession();
@@ -166,6 +233,16 @@ const paymentService = async (orderData, customerId, applicationIdempotencyKey) 
             throw error;
         }
         const cleanupErrors = [];
+        if (paymentRecord?._id) {
+            try {
+                await PaymentModel.updateOne(
+                    { _id: paymentRecord._id, status: "CREATED" },
+                    { $set: { status: "FAILED", failureReason: error.message } }
+                );
+            } catch (cleanupError) {
+                cleanupErrors.push(cleanupError);
+            }
+        }
         if (checkoutSession?.id) {
             try {
                 await stripe.checkout.sessions.expire(checkoutSession.id);
@@ -190,6 +267,14 @@ const paymentService = async (orderData, customerId, applicationIdempotencyKey) 
 }
 
 const handleStripeWebhookService = async (event) => {
+    if ([
+        "refund.created",
+        "refund.updated",
+        "charge.refunded"
+    ].includes(event.type)) {
+        return handleStripeRefundWebhookService(event);
+    }
+
     const checkoutSession = event.data.object;
     const checkoutSessionId = checkoutSession.id;
     const paymentIntentId =
@@ -223,9 +308,15 @@ const handleStripeWebhookService = async (event) => {
                 return;
             }
 
-            const payment = await PaymentModel.findOne({
-                checkoutSessionId
-            }).session(databaseSession);
+            const paymentQuery = checkoutSession.metadata?.paymentId
+                ? {
+                    $or: [
+                        { checkoutSessionId },
+                        { _id: checkoutSession.metadata.paymentId }
+                    ]
+                }
+                : { checkoutSessionId };
+            const payment = await PaymentModel.findOne(paymentQuery).session(databaseSession);
             if (!payment) {
                 if (isSuccessfulPayment) {
                     throw new Error("Payment record not found for this session");
@@ -256,7 +347,7 @@ const handleStripeWebhookService = async (event) => {
                 }
 
                 if (payment.status !== "SUCCEEDED") {
-                    if (payment.status !== "PENDING") {
+                    if (!["CREATED", "PENDING"].includes(payment.status)) {
                         throw new Error(`Cannot fulfill payment in ${payment.status} status`);
                     }
                     const updateResult = await OrderModel.updateMany(
@@ -272,7 +363,8 @@ const handleStripeWebhookService = async (event) => {
                                 orderStatus: "placed",
                                 inventoryStatus: "COMMITTED",
                                 paidAt: new Date(),
-                                paymentIntentId: paymentIntentId
+                                paymentIntentId,
+                                stripeCheckoutSessionId: checkoutSessionId
                             }
                         },
                         { session: databaseSession }
@@ -281,10 +373,11 @@ const handleStripeWebhookService = async (event) => {
                         throw new Error("Could not update payment status for every order");
                     }
                     payment.status = "SUCCEEDED";
+                    payment.paymentIntentId = paymentIntentId || payment.paymentIntentId;
                     payment.paidAt = new Date();
                     await payment.save({ session: databaseSession });
                 }
-            } else if (payment.status === "PENDING") {
+            } else if (["CREATED", "PENDING"].includes(payment.status)) {
                 const reservedOrders = orders.filter(
                     order => order.paymentStatus === "pending" && order.inventoryStatus === "RESERVED"
                 );
@@ -293,6 +386,7 @@ const handleStripeWebhookService = async (event) => {
                 }
                 await releaseReservedOrders(reservedOrders, databaseSession);
                 payment.status = "FAILED";
+                payment.checkoutSessionId = checkoutSessionId;
                 payment.failureReason = event.type;
                 await payment.save({ session: databaseSession });
             }
@@ -317,8 +411,85 @@ const handleStripeWebhookService = async (event) => {
     return { processed: true };
 };
 
+const reconcileCheckoutService = async (paymentId) => {
+    if (!mongoose.Types.ObjectId.isValid(paymentId)) {
+        const error = new Error("Invalid payment ID");
+        error.statusCode = 400;
+        throw error;
+    }
+    const payment = await PaymentModel.findById(paymentId);
+    if (!payment) {
+        const error = new Error("Payment record not found");
+        error.statusCode = 404;
+        throw error;
+    }
+    if (["SUCCEEDED", "FAILED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(payment.status)) {
+        return { success: true, payment };
+    }
+
+    let checkoutSession;
+    if (payment.checkoutSessionId) {
+        checkoutSession = await stripe.checkout.sessions.retrieve(payment.checkoutSessionId);
+    } else if (payment.checkoutParameters) {
+        checkoutSession = await stripe.checkout.sessions.create(
+            payment.checkoutParameters,
+            { idempotencyKey: payment.idempotencyKey }
+        );
+    } else {
+        throw new Error("Payment has no persisted Checkout recovery parameters");
+    }
+
+    if (checkoutSession.status === "complete" && checkoutSession.payment_status === "paid") {
+        await handleStripeWebhookService({
+            id: `reconcile_${checkoutSession.id}_completed`,
+            type: "checkout.session.completed",
+            data: { object: checkoutSession }
+        });
+    } else if (checkoutSession.status === "expired") {
+        await handleStripeWebhookService({
+            id: `reconcile_${checkoutSession.id}_expired`,
+            type: "checkout.session.expired",
+            data: { object: checkoutSession }
+        });
+    } else {
+        const databaseSession = await mongoose.startSession();
+        try {
+            await databaseSession.withTransaction(async () => {
+                const currentPayment = await PaymentModel.findById(payment._id)
+                    .session(databaseSession);
+                if (!currentPayment) throw new Error("Payment record disappeared during reconciliation");
+                if (currentPayment.status === "CREATED") currentPayment.status = "PENDING";
+                currentPayment.checkoutSessionId = checkoutSession.id;
+                await currentPayment.save({ session: databaseSession });
+                const orderUpdate = await OrderModel.updateMany(
+                    {
+                        _id: { $in: currentPayment.order },
+                        user: currentPayment.user,
+                        paymentStatus: "pending",
+                        inventoryStatus: "RESERVED"
+                    },
+                    { $set: { stripeCheckoutSessionId: checkoutSession.id } },
+                    { session: databaseSession }
+                );
+                if (orderUpdate.matchedCount !== currentPayment.order.length) {
+                    throw new Error("Could not reconcile every order for Checkout");
+                }
+            });
+        } finally {
+            await databaseSession.endSession();
+        }
+    }
+
+    return {
+        success: true,
+        payment: await PaymentModel.findById(payment._id),
+        checkoutSession
+    };
+};
+
 module.exports = {
     paymentService,
     handleStripeWebhookService,
+    reconcileCheckoutService,
     preserveReconciliationState
 }

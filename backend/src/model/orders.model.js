@@ -134,6 +134,11 @@ const orderSchema = new mongoose.Schema({
         default: 0
     },
 
+    refundPendingAmountMinor: {
+        type: Number,
+        default: 0
+    },
+
     cancellationReason: {
         type: String,
         default: null

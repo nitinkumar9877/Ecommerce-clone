@@ -16,8 +16,6 @@ const initialAddress = {
     country: 'India',
 };
 
-const pendingStripeCartKey = 'shopsphere-pending-stripe-cart';
-
 function getErrorMessage(error) {
     return getApiErrorMessage(error, 'We could not place your order. Please try again.');
 }
@@ -46,12 +44,6 @@ export default function CustomerCheckout({ id, cartItems, user, onOrderPlaced })
         setSubmitting(true);
 
         try {
-            if (paymentMethod === 'stripe') {
-                window.sessionStorage.setItem(
-                    pendingStripeCartKey,
-                    JSON.stringify(cartItems.map(({ product }) => String(product._id))),
-                );
-            }
             const orderData = {
                 products: cartItems.map(({ product, quantity }) => ({
                     productId: product._id,

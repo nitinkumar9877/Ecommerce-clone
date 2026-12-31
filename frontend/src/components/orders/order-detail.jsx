@@ -36,6 +36,14 @@ function getProductImage(item) {
 }
 
 const milestones = ['placed', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'completed'];
+const sellerNextStatus = {
+    placed: 'confirmed',
+    confirmed: 'processing',
+    processing: 'shipped',
+    shipped: 'out_for_delivery',
+    out_for_delivery: 'delivered',
+    delivered: 'completed',
+};
 const statusNames = {
     pending_payment: 'Awaiting payment confirmation',
     placed: 'Order placed',
@@ -61,9 +69,31 @@ function getPaymentPresentation(order) {
             methodLabel,
             statusLabel: 'Refund processing',
             badgeLabel: 'REFUND PENDING',
-            description: 'Your cancellation was accepted. Stripe is processing the refund.',
+            description: 'Stripe is processing this refund. The order and payment status will update when Stripe confirms the outcome.',
             statusClass: 'paymentPending',
             StatusIcon: FiClock,
+        };
+    }
+
+    if (isStripe && refundStatus === 'FAILED') {
+        return {
+            methodLabel,
+            statusLabel: 'Refund unsuccessful',
+            badgeLabel: 'REFUND FAILED',
+            description: 'The refund was not completed. The original payment remains recorded; contact support for assistance.',
+            statusClass: 'paymentFailed',
+            StatusIcon: FiAlertCircle,
+        };
+    }
+
+    if (isStripe && status === 'paid' && Number(order.refundedAmountMinor) > 0) {
+        return {
+            methodLabel,
+            statusLabel: 'Partially refunded',
+            badgeLabel: 'PARTIAL REFUND',
+            description: 'A partial refund has been confirmed by Stripe.',
+            statusClass: 'paymentPending',
+            StatusIcon: FiCheckCircle,
         };
     }
 
@@ -135,6 +165,11 @@ export default function OrderDetail({ orderId, role }) {
     const [message, setMessage] = useState('');
     const basePath = role === 'seller' ? '/me-seller/orders' : '/customer/orders';
     const status = order?.orderStatus || 'placed';
+    const sellerAction = status === 'delivered' &&
+        String(order?.paymentMethod || '').toUpperCase() === 'COD' &&
+        String(order?.paymentStatus || '').toLowerCase() !== 'paid'
+        ? 'collect_cod_payment'
+        : sellerNextStatus[status];
 
     const fetchOrder = useCallback(async () => {
         const response = role === 'seller'
@@ -210,9 +245,11 @@ export default function OrderDetail({ orderId, role }) {
                 throw new Error(result?.message || 'The order could not be cancelled.');
             }
 
-            const refundStatus = String(result.cancelledOrder?.refund?.status || '').toUpperCase();
+            const refundStatus = String(result.refund?.status || '').toUpperCase();
             setMessage(refundStatus === 'PENDING'
                 ? 'Cancellation accepted. Your refund is being processed.'
+                : refundStatus === 'REQUESTED'
+                    ? 'Cancellation accepted. Your refund outcome is being confirmed.'
                 : refundStatus === 'SUCCEEDED'
                     ? 'Order cancelled and refunded successfully.'
                     : 'Order cancelled successfully.');
@@ -220,16 +257,8 @@ export default function OrderDetail({ orderId, role }) {
             try {
                 setOrder(await fetchOrder());
             } catch (refreshError) {
-                setOrder((currentOrder) => ({
-                    ...currentOrder,
-                    orderStatus: 'cancelled',
-                    cancelledAt: new Date().toISOString(),
-                    inventoryStatus: 'RELEASED',
-                    ...(refundStatus && { refundStatus }),
-                    ...(refundStatus === 'SUCCEEDED' && { paymentStatus: 'refunded' }),
-                }));
                 setError(
-                    `Cancellation succeeded, but order details could not be refreshed: ${
+                    `The cancellation request was accepted, but order details could not be refreshed: ${
                         refreshError.response?.data?.message || refreshError.message || 'Please refresh this page.'
                     }`
                 );
@@ -246,12 +275,18 @@ export default function OrderDetail({ orderId, role }) {
         setError('');
         setMessage('');
         try {
-            if (status === 'placed') {
+            if (sellerAction === 'collect_cod_payment') {
+                await sellerAPIs.collectCodPayment(orderId);
+                setMessage('COD payment collected.');
+            } else if (status === 'placed') {
                 await sellerAPIs.confirmOrder(orderId);
                 setMessage('Order confirmed successfully.');
             } else if (status === 'confirmed') {
                 await sellerAPIs.completeProcessing(orderId);
                 setMessage('Order moved to processing.');
+            } else if (sellerAction) {
+                await sellerAPIs.updateOrderStatus(orderId, sellerAction);
+                setMessage(`Order moved to ${sellerAction.replaceAll('_', ' ')}.`);
             }
             setOrder(await fetchOrder());
         } catch (requestError) {
@@ -409,9 +444,11 @@ export default function OrderDetail({ orderId, role }) {
                         {canCancel && (
                             <HoldToCancel onCancel={performCustomerCancel} disabled={busy} />
                         )}
-                        {role === 'seller' && ['placed', 'confirmed'].includes(status) && (
+                        {role === 'seller' && sellerAction && (
                             <button className={styles.confirmButton} type="button" disabled={busy} onClick={performSellerUpdate}>
-                                {busy ? 'Updating order…' : status === 'placed' ? 'Confirm this order' : 'Start processing'}
+                                {busy ? 'Updating order…' : sellerAction === 'collect_cod_payment'
+                                    ? 'Collect COD payment'
+                                    : `Move to ${sellerAction.replaceAll('_', ' ')}`}
                             </button>
                         )}
                     </aside>
