@@ -1,15 +1,17 @@
 .displayHeader {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 10;
-  min-height: 72px;
+  min-height: 76px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 1.5rem;
-  padding: 0.75rem 4%;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  padding: 0.75rem clamp(1rem, 4vw, 4rem);
+  background: rgb(246 243 237 / 0.94);
+  border-bottom: 1px solid rgb(30 41 36 / 0.1);
+  box-shadow: 0 8px 26px rgb(17 24 20 / 0.035);
+  backdrop-filter: blur(16px);
   animation: headerArrive 440ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
@@ -51,11 +53,11 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  color: #312e81;
+  color: #1c2924;
   font-size: 1.125rem;
   font-weight: 800;
   svg {
-    color: #6366f1;
+    color: #a87445;
   }
 }
 
@@ -72,12 +74,13 @@
   gap: 1.25rem;
 
   a {
-    color: #374151;
-    font-size: 0.9rem;
-    font-weight: 600;
+    color: #535b55;
+    font-size: 0.83rem;
+    font-weight: 650;
+    transition: color 160ms ease;
 
     &:hover {
-      color: #4f46e5;
+      color: #a87445;
     }
   }
 }
@@ -96,20 +99,21 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  color: #9ca3af;
+  border: 1px solid #dedbd4;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.68);
+  color: #868981;
 
   input {
     min-width: 0;
     width: 100%;
     border: 0;
     outline: 0;
-    color: #111827;
+    color: #1d2823;
     background: transparent;
 
     &::placeholder {
-      color: #9ca3af;
+      color: #868981;
     }
   }
 }
@@ -135,18 +139,18 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid #e3dfd7;
+  border-radius: 50%;
+  background: #faf8f3;
+  color: #39453e;
   font-size: 0.82rem;
   font-weight: 700;
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
 
   &:hover {
-    border-color: #c7d2fe;
-    background: #f5f3ff;
-    color: #4f46e5;
+    border-color: #ccb18e;
+    background: #f4ede2;
+    color: #8d5c34;
   }
 
   svg {
@@ -160,13 +164,13 @@
 }
 
 .ordersAction {
-  color: #0c776c;
-  background: linear-gradient(145deg, #f1fcf8, #ffffff);
+  color: #476254;
+  background: linear-gradient(145deg, #f1f3eb, #faf8f3);
 
   &:hover {
-    border-color: #9bd8c9;
-    background: #e9faf3;
-    color: #07695f;
+    border-color: #b7c4b5;
+    background: #e8eee5;
+    color: #385448;
   }
 }
 
@@ -180,7 +184,7 @@
   display: grid;
   place-items: center;
   padding: 0 0.25rem;
-  border: 2px solid #ffffff;
+  border: 2px solid #f6f3ed;
   border-radius: 999px;
   background: #e11d48;
   color: #ffffff;
@@ -189,7 +193,7 @@
 }
 
 .cartCount {
-  background: #4f46e5;
+  background: #a87445;
   animation: countArrive 260ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
@@ -198,18 +202,18 @@
 }
 
 .secondaryAction {
-  color: #4f46e5;
-  border: 1px solid #c7d2fe;
+  color: #755636;
+  border: 1px solid #d6c6af;
 }
 
 .primaryAction {
-  color: #ffffff;
-  background: #6366f1;
+  color: #fff;
+  background: #293a31;
   transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgb(79 70 229 / 20%);
+    box-shadow: 0 8px 18px rgb(32 47 39 / 20%);
   }
 }
 
@@ -219,9 +223,9 @@
   height: 40px;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #ffffff;
+  border: 1px solid #dedbd4;
+  border-radius: 50%;
+  background: #faf8f3;
 }
 
 .visuallyHidden {
@@ -247,15 +251,15 @@
 
   .navigation {
     position: absolute;
-    top: 72px;
+    top: 76px;
     left: 0;
     right: 0;
     display: none;
     flex-direction: column;
     align-items: flex-start;
     padding: 1rem 4%;
-    background: #ffffff;
-    border-bottom: 1px solid #e5e7eb;
+    background: #f6f3ed;
+    border-bottom: 1px solid #e3dfd7;
   }
 
   .navigationOpen {
@@ -311,4 +315,19 @@
   .primaryAction {
     transition: none;
   }
+}
+
+html[data-theme="dark"] .navigation a {
+  color: #d3d8d1 !important;
+}
+
+html[data-theme="dark"] .secondaryAction {
+  border-color: #78674f !important;
+  color: #e4d1b7 !important;
+}
+
+html[data-theme="dark"] .primaryAction {
+  border-color: #b89064 !important;
+  background: #b89064 !important;
+  color: #17221d !important;
 }

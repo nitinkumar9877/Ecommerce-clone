@@ -8,6 +8,16 @@ import { FiArrowRight, FiChevronLeft, FiChevronRight, FiStar } from 'react-icons
 import { bannerAPIs } from '@/services/banner.services';
 import styles from '../styles/banner-display.module.scss';
 
+const defaultBanner = {
+    title: 'Good things, beautifully found.',
+    description: 'Thoughtful finds for the way you live. Explore a considered collection of everyday favorites.',
+    image: {
+        url: 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=2400&q=88',
+    },
+    buttonLink: '/shop',
+    buttonText: 'Explore the collection',
+};
+
 const BannerDisplay = () => {
     const [banners, setBanners] = useState([]);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -40,11 +50,7 @@ const BannerDisplay = () => {
         return () => window.clearTimeout(timer);
     }, [activeIndex, banners.length]);
 
-    if (!banners || banners.length === 0) {
-        return null;
-    }
-
-    const activeBanner = banners[activeIndex] || banners[0];
+    const activeBanner = banners[activeIndex] || defaultBanner;
     const showPrevious = () => {
         setActiveIndex((current) => (current - 1 + banners.length) % banners.length);
     };
@@ -53,7 +59,7 @@ const BannerDisplay = () => {
     };
 
     return (
-        <section className={styles.bannerSection} aria-label="Featured banners">
+        <section className={styles.bannerSection} aria-label={banners.length ? 'Featured banners' : 'ShopSphere collection'}>
             <div className={styles.bannerFrame} aria-live="polite">
                 <div className={styles.bannerSlide} key={activeBanner._id || activeIndex}>
                     {activeBanner.image?.url && (
@@ -63,7 +69,7 @@ const BannerDisplay = () => {
                     <div className={styles.bannerContent}>
                         <p className={styles.eyebrow}>
                             <FiStar aria-hidden="true" />
-                            Featured for you
+                            {banners.length ? 'Featured for you' : 'The considered collection'}
                         </p>
                         <h1>{activeBanner.title}</h1>
                         {activeBanner.description && <p className={styles.description}>{activeBanner.description}</p>}
@@ -74,17 +80,19 @@ const BannerDisplay = () => {
                             </Link>
                         )}
                     </div>
-                    {banners.length > 1 && (
+                    <a className={styles.scrollCue} href="#products-heading">
+                        <span className={styles.scrollLine} />
+                        Scroll to discover
+                    </a>
+                </div>
+
+                {banners.length > 1 && (
+                    <div className={styles.carouselControls}>
                         <div className={styles.slideCount} aria-label={`Banner ${activeIndex + 1} of ${banners.length}`}>
                             <span>{String(activeIndex + 1).padStart(2, '0')}</span>
                             <span className={styles.countDivider}>/</span>
                             {String(banners.length).padStart(2, '0')}
                         </div>
-                    )}
-                </div>
-
-                {banners.length > 1 && (
-                    <div className={styles.carouselControls}>
                         <div className={styles.dots} aria-label="Choose a banner">
                             {banners.map((banner, index) => (
                                 <button
